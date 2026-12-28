@@ -1,0 +1,111 @@
+@using web.Infrastructure.Slides
+@model string
+@* Editoren til slides. Kun til administratorer. Styres af js/editor.js. *@
+<dialog id="editor" class="editor" aria-label="Rediger slides" data-save="@Url.Action("Save", "CourseSlides", new { id = Model })" data-assets="@Url.Action("Assets", "CourseSlides", new { id = Model })" data-add-asset="@Url.Action("AddAsset", "CourseSlides", new { id = Model })">
+    <div class="e-bar">
+        <button id="eUndo" type="button" title="Fortryd (Ctrl + Z)"><span aria-hidden="true">↶</span> Fortryd</button>
+        <button id="eRedo" type="button" title="Gentag (Ctrl + Y)" aria-label="Gentag"><span aria-hidden="true">↷</span></button>
+        <div class="e-group" role="group" aria-label="Indsæt">
+            <span class="e-label">Indsæt</span>
+            <button type="button" data-insert="text">Tekst</button>
+            <button type="button" data-insert="panel">Boks</button>
+            <button type="button" data-insert="callout">Fremhævet</button>
+            <button type="button" data-insert="image">Billede</button>
+            <button type="button" data-insert="table">Tabel</button>
+            <button type="button" data-insert="arrow">Pil</button>
+            <button type="button" data-insert="line">Linje</button>
+            <button type="button" data-insert="code">Kode</button>
+        </div>
+        <span id="eStatus" class="e-status" role="status"></span>
+        <button id="eSave" class="primary" type="button" title="Ctrl + S">Gem</button>
+        <button id="eClose" type="button">Luk</button>
+    </div>
+    <div class="e-bar e-format">
+        <fieldset id="eText">
+            <select id="eStyle" aria-label="Typografi">
+                <option value="" hidden>–</option>
+                <option value="front">Forsidetitel</option>
+                <option value="title">Titel</option>
+                <option value="heading">Overskrift</option>
+                <option value="subheading">Underoverskrift</option>
+                <option value="text">Tekst</option>
+                <option value="subtitle">Undertitel</option>
+                <option value="label">Etiket</option>
+                <option value="number">Stort tal</option>
+            </select>
+            <input id="eSize" type="number" min="6" max="400" step="1" aria-label="Skriftstørrelse" title="Skriftstørrelse. Et tomt felt giver typografiens egen størrelse." />
+            <button type="button" data-toggle="bold" aria-label="Fed" title="Fed (Ctrl + B)"><strong>F</strong></button>
+            <button type="button" data-toggle="italic" aria-label="Kursiv" title="Kursiv (Ctrl + I)"><em>K</em></button>
+            <button type="button" data-toggle="underline" aria-label="Understreget" title="Understreget (Ctrl + U)"><u>U</u></button>
+            <select id="eColor" aria-label="Tekstfarve" title="Tekstfarve. Farverne passer til både lyst og mørkt tema.">
+                <option value="ink">Standard</option>
+                <option value="highlight">Blå</option>
+                <option value="muted">Grå</option>
+                <option value="good">Grøn</option>
+                <option value="warn">Gul</option>
+                <option value="bad">Rød</option>
+            </select>
+            <button type="button" data-align="left" aria-label="Venstrestillet" title="Venstrestillet"><span class="e-lines left" aria-hidden="true"></span></button>
+            <button type="button" data-align="center" aria-label="Centreret" title="Centreret"><span class="e-lines center" aria-hidden="true"></span></button>
+            <button type="button" data-align="right" aria-label="Højrestillet" title="Højrestillet"><span class="e-lines right" aria-hidden="true"></span></button>
+            <button type="button" data-list="ul" title="Punktopstilling">• Liste</button>
+            <button type="button" data-list="ol" title="Nummereret liste">1. Liste</button>
+        </fieldset>
+        <fieldset id="eFrame">
+            <select id="eBox" aria-label="Rammens baggrund" title="Rammens baggrund">
+                <option value="">Ingen baggrund</option>
+                <option value="panel">Boks</option>
+                <option value="callout">Fremhævet</option>
+            </select>
+            <select id="eValign" aria-label="Tekstens placering i rammen" title="Tekstens placering i rammen">
+                <option value="">Øverst</option>
+                <option value="middle">Midt i</option>
+                <option value="bottom">Nederst</option>
+            </select>
+            <button type="button" data-frame="front" title="Læg rammen forrest">Forrest</button>
+            <button type="button" data-frame="back" title="Læg rammen bagerst">Bagerst</button>
+            <button type="button" data-frame="duplicate" title="Ctrl + D">Dupliker</button>
+            <button type="button" data-frame="delete" class="danger" title="Delete">Slet</button>
+        </fieldset>
+        <div id="eTable" class="e-group" role="group" aria-label="Tabel" hidden>
+            <button type="button" data-table="addRow">+ Række</button>
+            <button type="button" data-table="addColumn">+ Kolonne</button>
+            <button type="button" data-table="deleteRow">− Række</button>
+            <button type="button" data-table="deleteColumn">− Kolonne</button>
+        </div>
+        <div id="eMedia" class="e-group" role="group" aria-label="Billede" hidden>
+            <button id="eReplace" type="button">Skift billede</button>
+            <input id="eAlt" type="text" maxlength="300" placeholder="Beskriv billedet" aria-label="Beskrivelse af billedet" title="Læses op for dem, der ikke kan se billedet" />
+        </div>
+    </div>
+    <div class="e-body">
+        <aside class="e-slides" aria-label="Slides">
+            <div class="e-slide-actions">
+                <button id="eNew" class="small" type="button">+ Nyt slide</button>
+                <button type="button" class="small" data-slide="up" aria-label="Flyt slidet op" title="Flyt slidet op">↑</button>
+                <button type="button" class="small" data-slide="down" aria-label="Flyt slidet ned" title="Flyt slidet ned">↓</button>
+                <button type="button" class="small" data-slide="duplicate" title="Dupliker slidet">Dupliker</button>
+                <button type="button" class="small danger" data-slide="delete" title="Slet slidet">Slet</button>
+            </div>
+            <div id="eThumbs" class="e-thumbs"></div>
+        </aside>
+        <div class="e-work">
+            <div id="eStage" class="e-stage" tabindex="0" aria-label="Slidet. Brug Tab til at vælge en ramme, piletaster til at flytte den og Enter til at skrive.">
+                <div id="eCanvas" class="slide-frame"></div>
+                <div id="eOverlay" class="e-overlay"></div>
+            </div>
+            <label class="e-name">Slidets navn <input id="eTitle" type="text" maxlength="@CourseFormat.MaxTitleLength" /></label>
+        </div>
+    </div>
+</dialog>
+
+<dialog id="assets" class="e-assets" aria-labelledby="assetsTitle">
+    <div class="dialog-head">
+        <h2 id="assetsTitle">Vælg et billede eller en video</h2>
+        <button id="assetsUpload" class="primary" type="button">Fra computeren</button>
+        <button id="assetsClose" type="button" aria-label="Luk">✕</button>
+    </div>
+    <p id="assetsStatus" class="status error hidden" role="alert"></p>
+    <div id="assetsList" class="e-asset-list"></div>
+    <input id="assetsFile" type="file" accept=".png,.jpg,.jpeg,.webp,.gif,.mp4,.webm" hidden />
+</dialog>

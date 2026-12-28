@@ -20,6 +20,7 @@ public static class CourseDocumentChecker
         [".jpg"] = [0xFF, 0xD8, 0xFF],
         [".jpeg"] = [0xFF, 0xD8, 0xFF],
         [".gif"] = "GIF8"u8.ToArray(),
+        [".webm"] = [0x1A, 0x45, 0xDF, 0xA3],
         [".zip"] = "PK"u8.ToArray()
     };
 
@@ -33,6 +34,8 @@ public static class CourseDocumentChecker
             : extension.ToLowerInvariant() switch
             {
                 ".pdf" => Head(stream, 1024).IndexOf("%PDF-"u8) >= 0 && Tail(stream, 2048).IndexOf("%%EOF"u8) >= 0,
+                ".webp" => Head(stream, 12) is var head && head.StartsWith("RIFF"u8) && head.EndsWith("WEBP"u8),
+                ".mp4" => Head(stream, 8).EndsWith("ftyp"u8),
                 ".txt" or ".md" or ".csv" => IsText(Head(stream, 64 * 1024)),
                 _ => true
             };

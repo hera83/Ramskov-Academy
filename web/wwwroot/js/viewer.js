@@ -156,6 +156,14 @@ $('toggleNotes').addEventListener('click', () => {
   $('toggleNotes').textContent = visible ? 'Skjul noter' : 'Vis noter';
   $('toggleNotes').setAttribute('aria-expanded', String(visible));
 });
+// Editoren fylder en del og hentes først, når den bliver brugt.
+let editor;
+$('openEditor')?.addEventListener('click', whenSaved(async () => {
+  editor ??= (await import('./editor.js')).createEditor(course, reload);
+  const last = await editor.open(index);
+  const same = course.slides.findIndex(x => x.id === last);
+  show(same < 0 ? Math.min(index, course.slides.length - 1) : same);
+}));
 // En note, der er ved at blive rettet, må ikke forsvinde. Så hentes kurset, når den er gemt.
 document.addEventListener('course-changed', () => { if (!noteView.isDirty) reload().catch(() => {}); });
 

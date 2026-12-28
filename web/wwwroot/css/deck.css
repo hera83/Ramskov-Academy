@@ -1,4 +1,4 @@
-/* Slides. Reglerne er de samme som i den gamle app, så alle kurser ser ud, som de blev lavet.
+/* Slides. Reglerne er de samme som i den gamle app, så alle kurser ser ud, som de blev lavet. Rammerne nederst er nye.
    Lærredet er 1280 x 720 og skaleres som helhed af js/deck.js. Klasserne står i documents/undervisnings-instructions.md. */
 :root {
   --deck-bg: light-dark(#fff, #142232);
@@ -57,3 +57,22 @@
 .deck .stack>*:last-child, .deck .panel>*:last-child { margin-bottom: 0; }
 .deck .highlight { color: var(--deck-accent); }
 .deck .asset-missing { font-size: 20px; color: var(--deck-muted); background: var(--deck-card); padding: 14px; border-radius: 8px; }
+
+/* Tekst: farver og justering, som kan vælges i editoren */
+.deck h1.front-title { font-size: 77px; line-height: 1.05; }
+.deck .left { text-align: left; }
+.deck .right { text-align: right; }
+.deck .ink { color: var(--deck-ink); }
+.deck .good { color: var(--good); }
+.deck .warn { color: var(--warn); }
+.deck .bad { color: var(--bad); }
+
+/* Rammer med faste pladser. js/deck.js sætter plads, størrelse og skala. */
+.deck-frames { position: absolute; inset: 0; pointer-events: none; }
+.deck .frame { position: absolute; margin: 0; transform-origin: top left; pointer-events: auto; }
+.deck .frame[data-valign=middle] { align-content: center; }
+.deck .frame[data-valign=bottom] { align-content: end; }
+.deck .frame > *:last-child { margin-bottom: 0; }
+.deck .frame > :is(img, video):only-child { width: 100%; height: 100%; max-height: none; }
+.deck .frame > :is(pre, blockquote):only-child { min-height: 100%; }
+.deck .frame .subtitle { max-width: none; }

@@ -11,6 +11,10 @@
     <link rel="stylesheet" href="~/css/deck.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/presenter.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/materials.css" asp-append-version="true" />
+    @if (isAdmin)
+    {
+        <link rel="stylesheet" href="~/css/editor.css" asp-append-version="true" />
+    }
 }
 
 <div class="viewer-head">
@@ -19,6 +23,10 @@
         <h1 id="courseTitle">@Model.Title</h1>
         <p>@Model.Category · <span id="courseDuration">@Model.DurationMinutes</span> min. · <span id="courseCount">@count @(count == 1 ? "slide" : "slides")</span></p>
     </div>
+    @if (isAdmin)
+    {
+        <button id="openEditor" class="needs-js" type="button">Rediger</button>
+    }
     <button id="openMaterials" class="needs-js" type="button">Materialer</button>
     <button id="start" class="primary needs-js" type="button"><span aria-hidden="true">▶</span> Start præsentation</button>
 </div>
@@ -89,6 +97,11 @@
 <partial name="_PresenterPartial" />
 
 <partial name="_MaterialsPartial" model="Model.Slug" />
+
+@if (isAdmin)
+{
+    <partial name="_EditorPartial" model="Model.Slug" />
+}
 
 @* Alle slides følger med siden. Billeder hentes først, når et slide bliver tegnet. *@
 <div id="slides" data-duration="@Model.DurationMinutes" data-version="@Model.SlidesVersion" data-change="@(isAdmin ? Url.Action("SaveNotes", "CourseSlides", new { id = Model.Slug }) : null)" hidden>

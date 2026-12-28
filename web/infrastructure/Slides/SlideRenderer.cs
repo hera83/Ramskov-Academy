@@ -14,19 +14,37 @@ public static class SlideRenderer
     private static readonly HashSet<string> AllowedElements =
     [
         "section", "div", "h1", "h2", "h3", "p", "ul", "ol", "li", "blockquote", "pre", "code",
-        "table", "thead", "tbody", "tfoot", "tr", "th", "td", "strong", "b", "em", "i", "span", "small",
+        "table", "thead", "tbody", "tfoot", "tr", "th", "td", "strong", "b", "em", "i", "u", "span", "small",
         "figure", "figcaption", "img", "video", "br", "hr"
     ];
 
     private static readonly HashSet<string> AllowedClasses =
     [
         "title-slide", "subtitle", "eyebrow", "accent-line", "columns", "wide-left", "three-columns", "panel", "callout",
-        "flow", "arrow", "big-number", "muted", "compact", "center", "stack", "highlight"
+        "flow", "arrow", "big-number", "muted", "compact", "center", "stack", "highlight",
+        "front-title", "left", "right", "ink", "good", "warn", "bad"
     ];
+
+    // Et element yderst på slidet med klassen frame har en fast plads på lærredet på 1280 x 720. js/deck.js sætter den.
+    private const string FrameClass = "frame";
+    private static readonly Dictionary<string, (double Min, double Max)> FrameNumbers = new()
+    {
+        ["data-x"] = (-2560, 2560),
+        ["data-y"] = (-2560, 2560),
+        ["data-w"] = (1, 2560),
+        ["data-h"] = (1, 2560),
+        ["data-scale"] = (0.1, 4)
+    };
 
     /// <param name="html">Slidets oprindelige HTML.</param>
     /// <param name="assetUrl">Adressen på en fil i kursets assets/, eller null, hvis den ikke findes.</param>
-    public static RenderedSlide Render(string html, Func<string, string?> assetUrl)
+    public static RenderedSlide Render(string html, Func<string, string?> assetUrl) => Rewrite(html, assetUrl);
+
+    /// <summary>Renser et slide fra editoren, så det kan gemmes. Billeder og video henviser stadig til kursets assets/.</summary>
+    public static string Clean(string html) => Rewrite(html, null).Html;
+
+    // Uden assetUrl bliver medier skrevet, som de står i kursusmappen.
+    private static RenderedSlide Rewrite(string html, Func<string, string?>? assetUrl)
     {
         var parser = new HtmlParser();
         var document = parser.ParseDocument(string.Empty);
@@ -38,7 +56,7 @@ public static class SlideRenderer
         var text = new StringBuilder(html.Length);
         foreach (var node in nodes)
         {
-            Write(node, output, text, result, assetUrl);
+            Write(node, output, text, result, assetUrl, isTop: true);
         }
 
         result.Html = output.ToString();
@@ -47,7 +65,7 @@ public static class SlideRenderer
         return result;
     }
 
-    private static void Write(INode node, StringBuilder output, StringBuilder text, RenderedSlide result, Func<string, string?> assetUrl)
+    private static void Write(INode node, StringBuilder output, StringBuilder text, RenderedSlide result, Func<string, string?>? assetUrl, bool isTop = false)
     {
         if (node is IText textNode)
         {
@@ -74,10 +92,11 @@ public static class SlideRenderer
             return;
         }
 
+        var isFrame = isTop && element.ClassList.Contains(FrameClass);
         output.Append('<').Append(name);
         foreach (var attribute in element.Attributes)
         {
-            WriteAttribute(attribute, name, output, result);
+            WriteAttribute(attribute, name, isTop, isFrame, output, result);
         }
 
         output.Append('>');
@@ -101,14 +120,16 @@ public static class SlideRenderer
         text.Append(' ');
     }
 
-    private static void WriteAttribute(IAttr attribute, string element, StringBuilder output, RenderedSlide result)
+    private static void WriteAttribute(IAttr attribute, string element, bool isTop, bool isFrame, StringBuilder output, RenderedSlide result)
     {
+        bool IsAllowed(string name) => AllowedClasses.Contains(name) || (isTop && name == FrameClass);
+
         switch (attribute.Name)
         {
             case "class":
                 var classes = attribute.Value.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
-                result.Removed.AddRange(classes.Where(x => !AllowedClasses.Contains(x)).Select(x => $"klassen {x}"));
-                var allowed = string.Join(' ', classes.Where(AllowedClasses.Contains));
+                result.Removed.AddRange(classes.Where(x => !IsAllowed(x)).Select(x => $"klassen {x}"));
+                var allowed = string.Join(' ', classes.Where(IsAllowed));
                 if (allowed.Length > 0)
                 {
                     output.Append(" class=\"").Append(allowed).Append('"');
@@ -129,13 +150,37 @@ public static class SlideRenderer
                 }
 
                 break;
+            case "data-size":
+                WriteNumber(attribute, (6, 400), output, result);
+                break;
+            case "data-valign" when isFrame && attribute.Value is "middle" or "bottom":
+                output.Append(" data-valign=\"").Append(attribute.Value).Append('"');
+                break;
             default:
+                if (isFrame && FrameNumbers.TryGetValue(attribute.Name, out var range))
+                {
+                    WriteNumber(attribute, range, output, result);
+                    break;
+                }
+
                 result.Removed.Add($"attributten {attribute.Name}");
                 break;
         }
     }
 
-    private static void WriteMedia(IElement element, bool isVideo, StringBuilder output, RenderedSlide result, Func<string, string?> assetUrl)
+    private static void WriteNumber(IAttr attribute, (double Min, double Max) range, StringBuilder output, RenderedSlide result)
+    {
+        if (double.TryParse(attribute.Value, NumberStyles.Float, CultureInfo.InvariantCulture, out var number) && number >= range.Min && number <= range.Max)
+        {
+            output.Append(' ').Append(attribute.Name).Append("=\"").Append(number.ToString("0.####", CultureInfo.InvariantCulture)).Append('"');
+        }
+        else
+        {
+            result.Removed.Add($"attributten {attribute.Name}=\"{attribute.Value}\"");
+        }
+    }
+
+    private static void WriteMedia(IElement element, bool isVideo, StringBuilder output, RenderedSlide result, Func<string, string?>? assetUrl)
     {
         result.Removed.AddRange(element.Attributes.Where(x => x.Name is not ("data-asset" or "alt")).Select(x => $"attributten {x.Name}"));
 
@@ -148,19 +193,32 @@ public static class SlideRenderer
 
         var isValid = CourseFormat.IsValidPath(path) && path.StartsWith(CourseFormat.AssetFolder, StringComparison.Ordinal) &&
             (isVideo ? CourseFormat.IsVideo(path) : CourseFormat.IsImage(path));
+        if (assetUrl is null)
+        {
+            if (isValid)
+            {
+                output.Append(isVideo ? "<video" : "<img").Append(" data-asset=\"").Append(path).Append('"');
+                output.Append(isVideo ? "></video>" : $" alt=\"{alt}\">");
+            }
+
+            return;
+        }
+
+        // Editoren skal kunne gemme stien igen.
         var url = isValid ? assetUrl(path) : null;
+        var asset = isValid ? $" data-asset=\"{path}\"" : string.Empty;
         if (url is null)
         {
             result.MissingAssets.Add(path);
-            output.Append("<div class=\"asset-missing\">").Append(isVideo ? "Video" : alt.Length > 0 ? alt : "Billede mangler").Append("</div>");
+            output.Append("<div class=\"asset-missing\"").Append(asset).Append('>').Append(isVideo ? "Video" : alt.Length > 0 ? alt : "Billede mangler").Append("</div>");
         }
         else if (isVideo)
         {
-            output.Append("<video src=\"").Append(Encode(url)).Append("\" controls preload=\"metadata\"></video>");
+            output.Append("<video").Append(asset).Append(" src=\"").Append(Encode(url)).Append("\" controls preload=\"metadata\"></video>");
         }
         else
         {
-            output.Append("<img src=\"").Append(Encode(url)).Append("\" alt=\"").Append(alt).Append("\" draggable=\"false\">");
+            output.Append("<img").Append(asset).Append(" src=\"").Append(Encode(url)).Append("\" alt=\"").Append(alt).Append("\" draggable=\"false\">");
         }
     }
 

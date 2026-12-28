@@ -8,5 +8,10 @@ public enum CourseSlidesResult
     NotFound,
 
     /// <summary>En anden har ændret kursets slides i mellemtiden.</summary>
-    Changed
+    Changed,
+
+    /// <summary>Filen er ikke et billede eller en video, eller den er ødelagt.</summary>
+    InvalidFile,
+    TooLarge,
+    TooManyFiles
 }
