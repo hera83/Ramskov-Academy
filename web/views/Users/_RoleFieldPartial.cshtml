@@ -1,0 +1,6 @@
+@model bool
+<label for="IsAdmin">Rolle</label>
+<select id="IsAdmin" name="IsAdmin">
+    <option value="false" selected="@(!Model)">Underviser: holder kurser og henter materialer</option>
+    <option value="true" selected="@Model">Administrator: uploader, retter og sletter også kurser</option>
+</select>

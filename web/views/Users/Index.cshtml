@@ -2,36 +2,43 @@
 @{
     ViewData["Title"] = "Brugere";
 }
-<h1>Brugere</h1>
-<p><a asp-action="Create">Opret bruger</a></p>
-<table>
-    <thead>
-        <tr><th>Brugernavn</th><th>Navn</th><th>Rolle</th><th>Status</th><th>Sidste login</th><th>Handlinger</th></tr>
-    </thead>
-    <tbody>
-        @foreach (var user in Model.Users)
-        {
-            <tr>
-                <td>@user.UserName</td>
-                <td>@user.DisplayName</td>
-                <td>@user.Role</td>
-                <td>@(user.IsActive ? "Aktiv" : "Deaktiveret")</td>
-                <td>@(user.LastLoginAt?.ToLocalTime().ToString("g") ?? "Aldrig")</td>
-                <td>
-                    @if (user.IsRoot)
-                    {
-                        <span>Styres af konfigurationen</span>
-                    }
-                    else
-                    {
-                        <a asp-action="Edit" asp-route-id="@user.Id">Ret</a>
-                        <a asp-action="ResetPassword" asp-route-id="@user.Id">Ny adgangskode</a>
-                        <form asp-action="Delete" asp-route-id="@user.Id" method="post">
-                            <button type="submit">Slet</button>
-                        </form>
-                    }
-                </td>
-            </tr>
-        }
-    </tbody>
-</table>
+<div class="intro">
+    <div>
+        <h1>Brugere</h1>
+        <p>Undervisere holder kurser. Administratorer vedligeholder dem også.</p>
+    </div>
+    <a class="button primary" asp-action="Create">Opret bruger</a>
+</div>
+<div class="table-wrap">
+    <table>
+        <thead>
+            <tr><th>Brugernavn</th><th>Navn</th><th>Rolle</th><th>Status</th><th>Sidste login</th><th><span class="sr-only">Handlinger</span></th></tr>
+        </thead>
+        <tbody>
+            @foreach (var user in Model.Users)
+            {
+                <tr>
+                    <td><strong>@user.UserName</strong></td>
+                    <td>@user.DisplayName</td>
+                    <td>@user.Role</td>
+                    <td>@(user.IsActive ? "Aktiv" : "Deaktiveret")</td>
+                    <td>@(user.LastLoginAt?.ToLocalTime().ToString("g") ?? "Aldrig")</td>
+                    <td class="actions">
+                        @if (user.IsRoot)
+                        {
+                            <span class="muted small">Styres af konfigurationen</span>
+                        }
+                        else
+                        {
+                            <a class="button small" asp-action="Edit" asp-route-id="@user.Id">Ret</a>
+                            <a class="button small" asp-action="ResetPassword" asp-route-id="@user.Id">Ny adgangskode</a>
+                            <form asp-action="Delete" asp-route-id="@user.Id" method="post" data-confirm="Slet brugeren @user.UserName? Det kan ikke fortrydes.">
+                                <button type="submit" class="small danger">Slet</button>
+                            </form>
+                        }
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>

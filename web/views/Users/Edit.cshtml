@@ -2,25 +2,25 @@
 @{
     ViewData["Title"] = "Ret bruger";
 }
-<h1>Ret bruger</h1>
-<form asp-action="Edit" method="post">
-    <div asp-validation-summary="ModelOnly"></div>
+<section class="box">
+    <h1>Ret bruger</h1>
+    <form class="form" asp-action="Edit" method="post">
+        <div asp-validation-summary="ModelOnly"></div>
 
-    <p>@Html.DisplayNameFor(m => m.UserName): <strong>@Model.UserName</strong></p>
+        <p>@Html.DisplayNameFor(m => m.UserName): <strong>@Model.UserName</strong></p>
 
-    <label asp-for="DisplayName"></label>
-    <input asp-for="DisplayName" autocomplete="off" />
-    <span asp-validation-for="DisplayName"></span>
+        <label asp-for="DisplayName"></label>
+        <input asp-for="DisplayName" autocomplete="off" />
+        <span asp-validation-for="DisplayName"></span>
 
-    <label asp-for="IsAdmin"></label>
-    <select asp-for="IsAdmin">
-        <option value="false">Underviser: holder kurser og henter materialer</option>
-        <option value="true">Administrator: uploader, retter og sletter også kurser</option>
-    </select>
+        <partial name="~/views/Users/_RoleFieldPartial.cshtml" model="Model.IsAdmin" />
 
-    <label class="check"><input asp-for="IsActive" /> @Html.DisplayNameFor(m => m.IsActive)</label>
-    <p class="hint">En ny rolle eller status logger brugeren ud med det samme.</p>
+        <label class="check"><input asp-for="IsActive" /> @Html.DisplayNameFor(m => m.IsActive)</label>
+        <p class="hint">En ny rolle eller status logger brugeren ud med det samme.</p>
 
-    <button type="submit" class="primary">Gem</button>
-    <a asp-action="Index">Annullér</a>
-</form>
+        <div class="form-actions">
+            <a class="button" asp-action="Index">Annullér</a>
+            <button type="submit" class="primary">Gem</button>
+        </div>
+    </form>
+</section>

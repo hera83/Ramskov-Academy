@@ -2,20 +2,22 @@
 @{
     ViewData["Title"] = "Log ind";
 }
-<h1>Log ind</h1>
-<form asp-action="Login" method="post">
-    <div asp-validation-summary="ModelOnly"></div>
-    <input asp-for="ReturnUrl" type="hidden" />
+<section class="box">
+    <h1>Log ind</h1>
+    <form class="form" asp-action="Login" method="post">
+        <div asp-validation-summary="ModelOnly"></div>
+        <input asp-for="ReturnUrl" type="hidden" />
 
-    <label asp-for="UserName"></label>
-    <input asp-for="UserName" autocomplete="username" autofocus />
-    <span asp-validation-for="UserName"></span>
+        <label asp-for="UserName"></label>
+        <input asp-for="UserName" autocomplete="username" autofocus />
+        <span asp-validation-for="UserName"></span>
 
-    <label asp-for="Password"></label>
-    <input asp-for="Password" autocomplete="current-password" />
-    <span asp-validation-for="Password"></span>
+        <label asp-for="Password"></label>
+        <input asp-for="Password" autocomplete="current-password" />
+        <span asp-validation-for="Password"></span>
 
-    <label class="check"><input asp-for="RememberMe" /> @Html.DisplayNameFor(m => m.RememberMe)</label>
+        <label class="check"><input asp-for="RememberMe" /> @Html.DisplayNameFor(m => m.RememberMe)</label>
 
-    <button type="submit" class="primary">Log ind</button>
-</form>
+        <div class="form-actions"><button type="submit" class="primary">Log ind</button></div>
+    </form>
+</section>

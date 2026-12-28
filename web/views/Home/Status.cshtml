@@ -2,6 +2,12 @@
 @{
     ViewData["Title"] = Model.StatusCode == 404 ? "Siden findes ikke" : "Fejl";
 }
-<h1>@ViewData["Title"]</h1>
-<p>Statuskode @Model.StatusCode.</p>
-<p><a asp-controller="Home" asp-action="Index">Til forsiden</a></p>
+<section class="box">
+    <h1>@ViewData["Title"]</h1>
+    @if (Model.StatusCode == 400)
+    {
+        <p>Siden kunne ikke bruge det, du sendte. Har siden været åben længe, så genindlæs den, og prøv igen.</p>
+    }
+    <p>Statuskode @Model.StatusCode.</p>
+    <p><a class="button" asp-controller="Home" asp-action="Index">Til forsiden</a></p>
+</section>

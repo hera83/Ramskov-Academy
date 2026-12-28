@@ -13,6 +13,7 @@ using web.Data.Seeds;
 using web.Infrastructure.Authentication;
 using web.Infrastructure.ErrorHandling;
 using web.Infrastructure.Logging;
+using web.Infrastructure.Security;
 using web.Repositories.Logs;
 using web.Repositories.Logs.Interfaces;
 using web.Repositories.Users;
@@ -24,7 +25,7 @@ CultureInfo.DefaultThreadCurrentCulture = CultureInfo.InvariantCulture;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Serilog og log-database (logging.md)
+// Serilog og log-database (logging.md). preserveStaticLogger: loggeren hører til denne app og ikke til Serilogs fælles Log.Logger.
 var logDatabaseSettings = new LogDatabaseSettings(builder.Environment.ContentRootPath);
 Directory.CreateDirectory(Path.GetDirectoryName(logDatabaseSettings.DatabasePath)!);
 builder.Services.AddSingleton(logDatabaseSettings);
@@ -39,7 +40,8 @@ builder.Host.UseSerilog((_, _, loggerConfiguration) => loggerConfiguration
         tableName: LogDatabaseSettings.TableName,
         storeTimestampInUtc: true,
         maxDatabaseSize: LogDatabaseSettings.SinkMaxSizeMegabytes,
-        rollOver: false));
+        rollOver: false),
+    preserveStaticLogger: true);
 
 // Views i views/ (små bogstaver) og anti-forgery på alle formularer (views.md)
 builder.Services.AddControllersWithViews(options =>
@@ -135,6 +137,9 @@ app.UseExceptionHandler(new ExceptionHandlerOptions
     ExceptionHandlingPath = "/Home/Error",
     SuppressDiagnosticsCallback = _ => true
 });
+
+// Content-Security-Policy m.m. på alle svar, også fejlsiden
+app.UseMiddleware<SecurityHeadersMiddleware>();
 
 // Tomme 4xx/5xx-svar viser statussiden
 app.UseStatusCodePagesWithReExecute("/Home/Status/{0}");
