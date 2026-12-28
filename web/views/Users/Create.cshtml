@@ -1,0 +1,29 @@
+@model web.ViewModels.Users.CreateUsersViewModel
+@{
+    ViewData["Title"] = "Opret bruger";
+}
+<h1>Opret bruger</h1>
+<form asp-action="Create" method="post">
+    <div asp-validation-summary="ModelOnly"></div>
+
+    <label asp-for="UserName"></label>
+    <input asp-for="UserName" autocomplete="off" />
+    <span asp-validation-for="UserName"></span>
+
+    <label asp-for="DisplayName"></label>
+    <input asp-for="DisplayName" autocomplete="off" />
+    <span asp-validation-for="DisplayName"></span>
+
+    <label asp-for="Password"></label>
+    <input asp-for="Password" autocomplete="new-password" />
+    <span asp-validation-for="Password"></span>
+
+    <label asp-for="IsAdmin"></label>
+    <select asp-for="IsAdmin">
+        <option value="false">Underviser: holder kurser og henter materialer</option>
+        <option value="true">Administrator: uploader, retter og sletter også kurser</option>
+    </select>
+
+    <button type="submit" class="primary">Opret</button>
+    <a asp-action="Index">Annullér</a>
+</form>

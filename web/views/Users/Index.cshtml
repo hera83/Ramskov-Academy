@@ -1,0 +1,37 @@
+@model web.ViewModels.Users.IndexUsersViewModel
+@{
+    ViewData["Title"] = "Brugere";
+}
+<h1>Brugere</h1>
+<p><a asp-action="Create">Opret bruger</a></p>
+<table>
+    <thead>
+        <tr><th>Brugernavn</th><th>Navn</th><th>Rolle</th><th>Status</th><th>Sidste login</th><th>Handlinger</th></tr>
+    </thead>
+    <tbody>
+        @foreach (var user in Model.Users)
+        {
+            <tr>
+                <td>@user.UserName</td>
+                <td>@user.DisplayName</td>
+                <td>@user.Role</td>
+                <td>@(user.IsActive ? "Aktiv" : "Deaktiveret")</td>
+                <td>@(user.LastLoginAt?.ToLocalTime().ToString("g") ?? "Aldrig")</td>
+                <td>
+                    @if (user.IsRoot)
+                    {
+                        <span>Styres af konfigurationen</span>
+                    }
+                    else
+                    {
+                        <a asp-action="Edit" asp-route-id="@user.Id">Ret</a>
+                        <a asp-action="ResetPassword" asp-route-id="@user.Id">Ny adgangskode</a>
+                        <form asp-action="Delete" asp-route-id="@user.Id" method="post">
+                            <button type="submit">Slet</button>
+                        </form>
+                    }
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>
