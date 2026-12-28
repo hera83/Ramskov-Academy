@@ -72,6 +72,7 @@ public static class CourseComparer
             if (before.Html != slide.Html) parts.Add("indhold");
             if (before.Title != slide.Title) parts.Add("titel");
             if (before.Notes != slide.Notes) parts.Add("noter");
+            if (before.Minutes != slide.Minutes) parts.Add($"tid: {Minutes(before)} → {Minutes(slide)}");
             if (before.Number != slide.Number) parts.Add($"flyttet fra nr. {before.Number}");
             if (parts.Count > 0)
             {
@@ -81,6 +82,8 @@ public static class CourseComparer
 
         changes.Removed.AddRange(old.Values.Select(x => $"Slide {x.Number}: {x.Title}"));
     }
+
+    private static string Minutes(CourseSlideDto slide) => slide.Minutes is { } minutes ? $"{minutes:0.##} min." : "ingen";
 
     private static async Task<bool> SameContentAsync(Func<Stream> first, Func<Stream> second, CancellationToken cancellationToken)
     {

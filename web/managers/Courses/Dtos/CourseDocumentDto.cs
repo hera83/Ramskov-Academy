@@ -2,7 +2,7 @@ using web.Repositories.Courses.Dtos;
 
 namespace web.Managers.Courses.Dtos;
 
-/// <summary>Et dokument i materialer/ eller oevelser/ og det kursus, det hører til.</summary>
+/// <summary>Et dokument i kursister/ eller underviser/ og det kursus, det hører til.</summary>
 public class CourseDocumentDto
 {
     public string CourseSlug { get; set; } = string.Empty;

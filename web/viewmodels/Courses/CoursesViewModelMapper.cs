@@ -1,4 +1,3 @@
-using web.Data.Models;
 using web.Extensions;
 using web.Infrastructure.Slides;
 using web.Repositories.Courses.Dtos;
@@ -23,7 +22,7 @@ public static class CoursesViewModelMapper
             {
                 Title = slide.Title,
                 Html = SlideRenderer.Render(slide.Html, path => files.TryGetValue(path, out var id) ? assetUrl(id) : null).Html,
-                PlannedMinutes = SlideNotes.PlannedMinutes(slide.Notes),
+                PlannedMinutes = slide.Minutes,
                 Notes = [.. SlideNotes.Split(slide.Notes, references).Select(part => part.ToNotePartViewModel(files))]
             })],
             Materials = course.ToCourseMaterialsViewModel()
@@ -39,19 +38,20 @@ public static class CoursesViewModelMapper
             StudentFiles =
             [
                 .. files.Where(x => x.CoursePath == CourseFormat.StudentMaterial).Select(x => x.ToCourseFileViewModel("Kursistmateriale")),
-                .. files.Where(x => x.Kind == CourseFileKind.Exercise).Select(x => x.ToCourseFileViewModel("Øvelsesark"))
+                .. files.Where(x => x.Kind == CourseFileKind.Student && x.CoursePath != CourseFormat.StudentMaterial && !CourseFormat.IsWorkFile(x.CoursePath))
+                    .Select(x => x.ToCourseFileViewModel(CourseFormat.IsExerciseSheet(x.CoursePath) ? "Øvelsesark" : "Dokument"))
             ],
-            ExerciseFolders = [.. files.Where(x => x.Kind == CourseFileKind.ExerciseFile)
-                .GroupBy(x => CourseFormat.ExerciseFolderOf(x.CoursePath)!)
+            ExerciseFolders = [.. files.Where(x => CourseFormat.IsWorkFile(x.CoursePath))
+                .GroupBy(x => CourseFormat.FoldersOf(x.CoursePath).ElementAt(1))
                 .Select(folder => new CourseFolderViewModel
                 {
-                    Name = FolderName(folder.Key),
+                    Path = folder.Key,
+                    Name = CourseFormat.NameOf(folder.Key),
                     Size = folder.Sum(x => x.SizeBytes).ToFileSize(),
                     Files = [.. folder.Select(x => x.ToCourseFileViewModel("Arbejdsfil", x.CoursePath[(folder.Key.Length + 1)..]))]
                 })],
-            InstructorFiles = [.. files.Where(x => x.CoursePath == CourseFormat.InstructorGuide).Select(x => x.ToCourseFileViewModel("Instruktørguide"))],
-            OtherFiles = [.. files.Where(x => x.Kind == CourseFileKind.Material && x.CoursePath is not (CourseFormat.StudentMaterial or CourseFormat.InstructorGuide))
-                .Select(x => x.ToCourseFileViewModel("Dokument"))]
+            InstructorFiles = [.. files.Where(x => x.Kind == CourseFileKind.Instructor)
+                .Select(x => x.ToCourseFileViewModel(x.CoursePath == CourseFormat.InstructorGuide ? "Instruktørguide" : "Dokument"))]
         };
     }
 
@@ -62,7 +62,7 @@ public static class CoursesViewModelMapper
         FileName = fileName ?? file.OriginalFileName,
         Size = file.SizeBytes.ToFileSize(),
         CorrectedAt = file.CorrectedAt,
-        CanDelete = CourseFormat.CanDelete(file.CoursePath)
+        CanDelete = true
     };
 
     private static NotePartViewModel ToNotePartViewModel(this SlideNotePart part, Dictionary<string, Guid> files) => new()
@@ -70,8 +70,6 @@ public static class CoursesViewModelMapper
         Text = part.Text,
         Url = part.Url,
         FileId = part.FilePath is null ? null : files[part.FilePath],
-        FolderName = part.FolderPath is null ? null : FolderName(part.FolderPath)
+        FolderPath = part.FolderPath
     };
-
-    private static string FolderName(string folderPath) => folderPath[CourseFormat.ExerciseFolder.Length..];
 }

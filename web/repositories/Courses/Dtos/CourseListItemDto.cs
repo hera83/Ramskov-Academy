@@ -8,6 +8,7 @@ public class CourseListItemDto
     public string Description { get; set; } = string.Empty;
     public string Category { get; set; } = string.Empty;
     public int DurationMinutes { get; set; }
+    public int FormatVersion { get; set; }
     public Guid? CoverFileId { get; set; }
     public int SlideCount { get; set; }
     public long SizeBytes { get; set; }

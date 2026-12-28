@@ -37,11 +37,17 @@ else
         <div><dt>Varighed</dt><dd>@Model.DurationMinutes min.</dd></div>
         <div><dt>Heraf planlagt pause</dt><dd>@Model.PlannedBreakMinutes.ToString("0.#") min.</dd></div>
         <div><dt>Billeder og video</dt><dd>@Model.AssetCount</dd></div>
-        <div><dt>Materialer</dt><dd>@Model.MaterialCount</dd></div>
-        <div><dt>Øvelsesark</dt><dd>@Model.ExerciseCount</dd></div>
-        <div><dt>Arbejdsfiler</dt><dd>@Model.ExerciseFileCount</dd></div>
+        <div><dt>Filer til kursister</dt><dd>@Model.StudentFileCount</dd></div>
+        <div><dt>Filer til underviser</dt><dd>@Model.InstructorFileCount</dd></div>
         <div><dt>Kategori</dt><dd>@Model.Category @if (Model.IsNewCategory) { <span class="badge warn">Ny kategori</span> }</dd></div>
     </dl>
+    @if (Model.IsUpgraded || Model.ConvertedCount > 0)
+    {
+        <p class="hint">
+            @if (Model.IsUpgraded) { <text>Kurset er i det gamle format og bliver opgraderet: tiden får sit eget felt på hvert slide, og filerne deles i Kursister og Underviser.</text> }
+            @if (Model.ConvertedCount > 0) { <text>Word-dokumenter, der er lavet om til Markdown: @Model.ConvertedCount.</text> }
+        </p>
+    }
 </section>
 
 @if (Model.Changes is { } changes)

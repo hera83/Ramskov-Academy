@@ -6,8 +6,8 @@
     {<a href="@part.Url" target="_blank" rel="noopener noreferrer">@part.Text</a>}
     else if (part.FileId is not null)
     {<a asp-controller="Courses" asp-action="Download" asp-route-id="@part.FileId">@part.Text</a>}
-    else if (part.FolderName is not null)
-    {<a asp-controller="Courses" asp-action="DownloadFolder" asp-route-id='@ViewContext.RouteData.Values["id"]' asp-route-folder="@part.FolderName">@part.Text</a>}
+    else if (part.FolderPath is not null)
+    {<a asp-controller="Courses" asp-action="DownloadFolder" asp-route-id='@ViewContext.RouteData.Values["id"]' asp-route-folder="@part.FolderPath">@part.Text</a>}
     else
     {@part.Text}
 }

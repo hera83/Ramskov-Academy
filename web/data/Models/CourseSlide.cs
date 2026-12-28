@@ -16,4 +16,7 @@ public class CourseSlide : EntityBase
     public string Html { get; set; } = string.Empty;
 
     public string Notes { get; set; } = string.Empty;
+
+    /// <summary>Den planlagte tid. Null, når slidet ikke har en.</summary>
+    public double? Minutes { get; set; }
 }

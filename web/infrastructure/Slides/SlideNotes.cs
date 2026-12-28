@@ -6,12 +6,26 @@ namespace web.Infrastructure.Slides;
 /// <summary>Læser underviserens noter. De er altid tekst og aldrig HTML.</summary>
 public static partial class SlideNotes
 {
-    /// <summary>Minutterne fra linjen "Tid: N min.", eller null, hvis noten ikke har en.</summary>
-    public static double? PlannedMinutes(string notes)
+    /// <summary>
+    /// Tager linjen "Tid: N min." ud af en note fra format 1, hvor tiden stod i teksten. Står der mere end tiden, fx om en pause, bliver resten.
+    /// </summary>
+    public static (string Notes, double? Minutes) TakeMinutes(string notes)
     {
         var match = TimeRegex().Match(notes);
-        return match.Success ? double.Parse(match.Groups[1].Value.Replace(',', '.'), CultureInfo.InvariantCulture) : null;
+        if (!match.Success)
+        {
+            return (notes, null);
+        }
+
+        var minutes = double.Parse(match.Groups["minutes"].Value.Replace(',', '.'), CultureInfo.InvariantCulture);
+        var end = notes.IndexOf('\n', match.Index + match.Length);
+        var line = end < 0 ? notes[match.Index..] : notes[match.Index..(end + 1)];
+        var kept = OnlyTimeRegex().IsMatch(line.Trim()) ? string.Empty : notes[match.Groups["minutes"].Index..(match.Index + line.Length)];
+        return ((notes[..match.Index] + kept + notes[(match.Index + line.Length)..]).Trim(), minutes);
     }
+
+    /// <summary>Om noten har en linje med "Tid: N min.". Tiden hører til i feltet.</summary>
+    public static bool HasTimeLine(string notes) => TimeRegex().IsMatch(notes);
 
     /// <summary>Deler noten op i tekst, weblinks og henvisninger til kursets filer. Delenes tekst er tilsammen præcis noten.</summary>
     public static List<SlideNotePart> Split(string notes, CourseReferences references)
@@ -64,8 +78,12 @@ public static partial class SlideNotes
         return url;
     }
 
-    [GeneratedRegex(@"^\s*Tid:\s*(?:ca\.\s*)?([0-9]+(?:[.,][0-9]+)?)\s*min", RegexOptions.IgnoreCase | RegexOptions.Multiline | RegexOptions.CultureInvariant)]
+    [GeneratedRegex(@"^[^\S\n]*Tid:\s*(?:ca\.\s*)?(?<minutes>[0-9]+(?:[.,][0-9]+)?)\s*min", RegexOptions.IgnoreCase | RegexOptions.Multiline | RegexOptions.CultureInvariant)]
     private static partial Regex TimeRegex();
+
+    // Kun tiden og evt. en parentes, fx klokkeslæt eller "inkl. dialog".
+    [GeneratedRegex(@"\ATid:\s*(?:ca\.\s*)?[0-9.,]+\s*min(?:utter|\.)?\s*(?:\([^)]*\))?\.?\z", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex OnlyTimeRegex();
 
     [GeneratedRegex(@"https?://[^\s<>""”“»«]+", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex UrlRegex();

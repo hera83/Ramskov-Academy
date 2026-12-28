@@ -7,4 +7,7 @@ public class CourseSlideDto
     public string Title { get; set; } = string.Empty;
     public string Html { get; set; } = string.Empty;
     public string Notes { get; set; } = string.Empty;
+
+    /// <summary>Den planlagte tid, eller null.</summary>
+    public double? Minutes { get; set; }
 }

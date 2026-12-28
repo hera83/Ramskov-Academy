@@ -147,6 +147,9 @@ await using (var scope = app.Services.CreateAsyncScope())
         case EnsureRootResult.UserNameTaken:
             throw new InvalidOperationException("Appen kan ikke starte: brugernavnet i Users:Root:UserName tilhører en anden bruger. Vælg et andet navn.");
     }
+
+    // Kurser fra en ældre version af Academy bringes til det nuværende kursusformat
+    await scope.ServiceProvider.GetRequiredService<ICourseManager>().UpgradeAllAsync();
 }
 
 // Websider får fejlsiden. GlobalExceptionHandler logger, så middlewaren skal ikke logge en gang til.

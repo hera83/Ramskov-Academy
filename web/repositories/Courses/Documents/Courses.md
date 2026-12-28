@@ -3,7 +3,7 @@
 **Formål:** Kurser med slides, noter og filer. Hvert kursus er selvstændigt og deler intet med andre.
 **Brug det når:** opgaven skal vise, gemme eller slette et kursus eller en af dets filer.
 **Brug det ikke til:** at læse eller kontrollere en ZIP. Det gør `managers/Courses/`.
-**Tabeller/filer:** `Courses`, `CourseSlides`, `CourseFiles` + filer i `app_files/Courses/`
+**Tabeller/filer:** `Courses`, `CourseSlides`, `CourseFiles` + filer i `app_files/Courses/`. Backup før en opgradering i `app_files/Backups/`, uden række i databasen.
 
 ## Metoder
 | Metode | Beskrivelse |
@@ -20,6 +20,7 @@
 | `AddFileAsync(string slug, SaveCourseFileDto file)` | Tilføjer én fil. `null`, hvis kurset mangler, eller stien findes. |
 | `ReplaceFileAsync(Guid fileId, Func<Stream> openRead)` | Nyt indhold i én fil, som beholder id og sti. `null`, hvis den ikke findes. |
 | `DeleteFileAsync(Guid fileId)` | Sletter én fil. `false`, hvis den ikke findes. |
+| `SaveBackupAsync(string name, Func<Stream, CancellationToken, Task> write)` | Gemmer en backup i `app_files/Backups/` og returnerer stien. |
 | `DeleteOrphanFilesAsync()` | Fjerner filer uden række, som er over en time gamle. |
 
 ## Faldgruber

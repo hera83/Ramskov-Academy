@@ -19,7 +19,7 @@
                 @foreach (var folder in Model.ExerciseFolders)
                 {
                     <li>
-                        <a asp-action="DownloadFolder" asp-route-id="@Model.Slug" asp-route-folder="@folder.Name">@folder.Name</a>
+                        <a asp-action="DownloadFolder" asp-route-id="@Model.Slug" asp-route-folder="@folder.Path">@folder.Name</a>
                         <span class="file-info">Arbejdsfiler, ZIP med @folder.Files.Count @(folder.Files.Count == 1 ? "fil" : "filer"), @folder.Size</span>
                         <details>
                             <summary>Vis filerne</summary>
@@ -34,12 +34,5 @@
             <p class="hint">Instruktørguiden har løsningsforslag og skal ikke deles ud.</p>
             <ul class="files">@foreach (var file in Model.InstructorFiles) { <partial name="_FilePartial" model="file" /> }</ul>
         </div>
-        @if (Model.OtherFiles.Count > 0)
-        {
-            <div class="box wide">
-                <h3>Andre dokumenter</h3>
-                <ul class="files">@foreach (var file in Model.OtherFiles) { <partial name="_FilePartial" model="file" /> }</ul>
-            </div>
-        }
     </div>
 </section>

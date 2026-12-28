@@ -15,6 +15,7 @@ public static class CourseMapper
         Description = x.Description,
         Category = x.Category,
         DurationMinutes = x.DurationMinutes,
+        FormatVersion = x.FormatVersion,
         CoverFileId = x.Files.Where(f => f.CoursePath == x.CoverPath).Select(f => (Guid?)f.Id).FirstOrDefault(),
         SlideCount = x.Slides.Count,
         SizeBytes = x.Files.Sum(f => f.SizeBytes),
@@ -25,7 +26,6 @@ public static class CourseMapper
     {
         Id = x.Id,
         CoursePath = x.CoursePath,
-        Kind = x.Kind,
         OriginalFileName = x.OriginalFileName,
         RelativePath = x.RelativePath,
         ContentType = x.ContentType,
@@ -42,7 +42,8 @@ public static class CourseMapper
         FilePath = x.FilePath,
         Title = x.Title,
         Html = x.Html,
-        Notes = x.Notes
+        Notes = x.Notes,
+        Minutes = x.Minutes
     };
 
     public static CourseFileDto ToDto(this CourseFile entity) => CompiledToFileDto(entity);
@@ -56,6 +57,10 @@ public static class CourseMapper
         Category = entity.Category,
         DurationMinutes = entity.DurationMinutes,
         CoverPath = entity.CoverPath,
+        FormatVersion = entity.FormatVersion,
+        SlidesVersion = entity.SlidesVersion,
+        SlidesCorrectedAt = entity.SlidesCorrectedAt,
+        Folders = [.. entity.Folders],
         Slides = slides,
         Files = files
     };
@@ -68,6 +73,10 @@ public static class CourseMapper
         entity.Category = dto.Category;
         entity.DurationMinutes = dto.DurationMinutes;
         entity.CoverPath = dto.CoverPath;
+        entity.FormatVersion = dto.FormatVersion;
+        entity.SlidesVersion = Guid.NewGuid();
+        entity.SlidesCorrectedAt = null;
+        entity.Folders = [];
     }
 
     public static CourseSlide ToEntity(this CourseSlideDto dto, Guid courseId) => new()
@@ -77,15 +86,15 @@ public static class CourseMapper
         FilePath = dto.FilePath,
         Title = dto.Title,
         Html = dto.Html,
-        Notes = dto.Notes
+        Notes = dto.Notes,
+        Minutes = dto.Minutes
     };
 
     public static CourseFile ToFileEntity(string coursePath, Guid courseId, string relativePath, long sizeBytes) => new()
     {
         CourseId = courseId,
-        CoursePath = coursePath,
-        Kind = CourseFormat.KindOf(coursePath) ?? throw new ArgumentException($"Stien {coursePath} hører ikke til i et kursus.", nameof(coursePath)),
-        OriginalFileName = coursePath[(coursePath.LastIndexOf('/') + 1)..],
+        CoursePath = CourseFormat.IsContent(coursePath) ? coursePath : throw new ArgumentException($"Stien {coursePath} hører ikke til i et kursus.", nameof(coursePath)),
+        OriginalFileName = CourseFormat.NameOf(coursePath),
         RelativePath = relativePath,
         ContentType = CourseFormat.ContentType(coursePath),
         SizeBytes = sizeBytes

@@ -15,7 +15,12 @@ public class CourseImportReportDto
     public double PlannedSlideMinutes { get; set; }
     public int SlideCount { get; set; }
     public int AssetCount { get; set; }
-    public int MaterialCount { get; set; }
-    public int ExerciseCount { get; set; }
-    public int ExerciseFileCount { get; set; }
+    public int StudentFileCount { get; set; }
+    public int InstructorFileCount { get; set; }
+
+    /// <summary>Antal Word-dokumenter, der er lavet om til Markdown.</summary>
+    public int ConvertedCount { get; set; }
+
+    /// <summary>Om uploaden var i en ældre udgave af formatet og er opgraderet.</summary>
+    public bool IsUpgraded { get; set; }
 }

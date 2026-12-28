@@ -9,6 +9,4 @@ public class CourseMaterialsViewModel
 
     /// <summary>Instruktørguiden. Den har løsningsforslag og må ikke deles ud.</summary>
     public List<CourseFileViewModel> InstructorFiles { get; set; } = [];
-
-    public List<CourseFileViewModel> OtherFiles { get; set; } = [];
 }

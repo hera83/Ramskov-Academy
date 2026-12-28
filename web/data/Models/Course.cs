@@ -13,6 +13,18 @@ public class Course : EntityBase
     /// <summary>Forsidens sti i kurset, fx assets/cover.jpg.</summary>
     public string? CoverPath { get; set; }
 
+    /// <summary>Den udgave af kursusformatet, slides og filer er gemt i (CourseFormat.CurrentVersion). Lavere: kurset bliver opgraderet, når appen starter.</summary>
+    public int FormatVersion { get; set; }
+
+    /// <summary>Får en ny værdi, hver gang kursets slides, noter eller tider ændres. Så kan to, der retter samtidig, ikke overskrive hinanden.</summary>
+    public Guid SlidesVersion { get; set; }
+
+    /// <summary>Hvornår slides, noter eller tider sidst blev rettet på kursussiden. Null, når de er som i kursets ZIP.</summary>
+    public DateTime? SlidesCorrectedAt { get; set; }
+
+    /// <summary>Mapper, der er oprettet på kursussiden, fx kursister/billeder. Så findes en mappe også, når den er tom.</summary>
+    public List<string> Folders { get; set; } = [];
+
     public List<CourseSlide> Slides { get; set; } = [];
     public List<CourseFile> Files { get; set; } = [];
 }

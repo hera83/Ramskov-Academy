@@ -17,5 +17,6 @@ public interface ICourseManager
     Task<SaveCourseDocumentResult> ReplaceDocumentAsync(Guid fileId, CourseUploadDto upload, Guid? userId, CancellationToken cancellationToken = default);
     Task<DeleteCourseDocumentResult> DeleteDocumentAsync(Guid fileId, Guid? userId, CancellationToken cancellationToken = default);
     Task<bool> DeleteAsync(string slug, Guid? userId, CancellationToken cancellationToken = default);
+    Task UpgradeAllAsync(CancellationToken cancellationToken = default);
     Task CleanupAsync(CancellationToken cancellationToken = default);
 }

@@ -1,5 +1,4 @@
 using System.IO.Compression;
-using web.Data.Models;
 using web.Extensions;
 using web.Infrastructure.Slides;
 using web.Managers.Courses.Dtos;
@@ -137,16 +136,16 @@ public class CourseManager(
     public async Task<CourseDownloadDto?> DownloadFolderAsync(string slug, string folder, CancellationToken cancellationToken = default)
     {
         var course = await courseRepository.GetBySlugAsync(slug, cancellationToken);
-        var files = course?.Files.Where(x => CourseFormat.ExerciseFolderOf(x.CoursePath) == CourseFormat.ExerciseFolder + folder).ToList() ?? [];
+        var files = course?.Files.Where(x => CourseFormat.IsDocument(x.CoursePath) && x.CoursePath.StartsWith(folder + "/", StringComparison.Ordinal)).ToList() ?? [];
         return files.Count == 0 ? null : new CourseDownloadDto
         {
-            FileName = $"{folder}.zip",
+            FileName = $"{CourseFormat.NameOf(folder)}.zip",
             Content = await CreateZipAsync(async archive =>
             {
                 foreach (var file in files)
                 {
                     await using var source = courseRepository.OpenRead(file);
-                    await CoursePackageWriter.WriteEntryAsync(archive, file.CoursePath[CourseFormat.ExerciseFolder.Length..], source, cancellationToken);
+                    await CoursePackageWriter.WriteEntryAsync(archive, file.CoursePath[(folder.LastIndexOf('/') + 1)..], source, cancellationToken);
                 }
             }, cancellationToken)
         };
@@ -155,7 +154,7 @@ public class CourseManager(
     public async Task<CourseDocumentDto?> GetDocumentAsync(Guid fileId, CancellationToken cancellationToken = default)
     {
         var course = await courseRepository.GetByFileIdAsync(fileId, cancellationToken);
-        var file = course?.Files.FirstOrDefault(x => x.Id == fileId && x.Kind != CourseFileKind.Asset);
+        var file = course?.Files.FirstOrDefault(x => x.Id == fileId && CourseFormat.IsDocument(x.CoursePath));
         if (course is null || file is null)
         {
             return null;
@@ -167,7 +166,7 @@ public class CourseManager(
             CourseSlug = course.Slug,
             CourseTitle = course.Title,
             File = file,
-            CanDelete = CourseFormat.CanDelete(file.CoursePath),
+            CanDelete = true,
             MentionedOnSlides = [.. course.Slides
                 .Where(x => references.Find(SlideNotes.WithoutUrls(x.Notes)).Concat(references.Find(SlideNotes.WithoutUrls(SlideRenderer.Render(x.Html, _ => null).Text)))
                     .Any(reference => reference.FilePath == file.CoursePath))
@@ -195,7 +194,7 @@ public class CourseManager(
         }
 
         // Navnet skal være det eneste i hele kurset. Ellers kan en note, der kun nævner filnavnet, pege på to dokumenter.
-        if (course.Files.FirstOrDefault(x => x.Kind != CourseFileKind.Asset && x.OriginalFileName.Equals(name, StringComparison.OrdinalIgnoreCase)) is { } existing)
+        if (course.Files.FirstOrDefault(x => CourseFormat.IsDocument(x.CoursePath) && x.OriginalFileName.Equals(name, StringComparison.OrdinalIgnoreCase)) is { } existing)
         {
             return new AddedCourseDocumentDto { Result = SaveCourseDocumentResult.AlreadyExists, File = existing };
         }
@@ -211,7 +210,7 @@ public class CourseManager(
             return new AddedCourseDocumentDto { Result = problem };
         }
 
-        var path = (isExercise ? CourseFormat.ExerciseFolder : CourseFormat.MaterialFolder) + name;
+        var path = (isExercise ? CourseFormat.ExerciseFolder : CourseFormat.InstructorFolder) + name;
         var file = await courseRepository.AddFileAsync(slug, new SaveCourseFileDto { CoursePath = path, OpenRead = upload.OpenRead }, cancellationToken);
         if (file is null)
         {
@@ -225,7 +224,7 @@ public class CourseManager(
     public async Task<SaveCourseDocumentResult> ReplaceDocumentAsync(Guid fileId, CourseUploadDto upload, Guid? userId, CancellationToken cancellationToken = default)
     {
         var file = await courseRepository.GetFileAsync(fileId, cancellationToken);
-        if (file is null || file.Kind == CourseFileKind.Asset)
+        if (file is null || !CourseFormat.IsDocument(file.CoursePath))
         {
             return SaveCourseDocumentResult.NotFound;
         }
@@ -252,14 +251,9 @@ public class CourseManager(
     public async Task<DeleteCourseDocumentResult> DeleteDocumentAsync(Guid fileId, Guid? userId, CancellationToken cancellationToken = default)
     {
         var file = await courseRepository.GetFileAsync(fileId, cancellationToken);
-        if (file is null || file.Kind == CourseFileKind.Asset)
+        if (file is null || !CourseFormat.IsDocument(file.CoursePath))
         {
             return DeleteCourseDocumentResult.NotFound;
-        }
-
-        if (!CourseFormat.CanDelete(file.CoursePath))
-        {
-            return DeleteCourseDocumentResult.NotAllowed;
         }
 
         if (!await courseRepository.DeleteFileAsync(fileId, cancellationToken))
@@ -310,6 +304,28 @@ public class CourseManager(
 
         logger.LogInformation("Course {Slug} was deleted by user {UserId}", slug, userId);
         return true;
+    }
+
+    public async Task UpgradeAllAsync(CancellationToken cancellationToken = default)
+    {
+        foreach (var item in (await courseRepository.GetAllAsync(cancellationToken)).Where(x => x.FormatVersion < CourseFormat.CurrentVersion))
+        {
+            try
+            {
+                var course = ToSaveCourse((await courseRepository.GetBySlugAsync(item.Slug, cancellationToken))!);
+                // Word-filerne kan ikke genskabes ud fra Markdown, så kurset gemmes, som det var.
+                var backup = await courseRepository.SaveBackupAsync($"{item.Slug}-format-1", (target, token) => WriteAsync(target, course, token), cancellationToken);
+                var (converted, broken) = CourseUpgrader.Upgrade(course);
+                await courseRepository.ReplaceAsync(course, cancellationToken);
+                logger.LogInformation("Course {Slug} was upgraded to format {Version}: {Converted} Word files converted, {Broken} kept. Backup: {Backup}",
+                    item.Slug, CourseFormat.CurrentVersion, converted, broken.Count, backup);
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                // Et kursus, der ikke kan opgraderes, må ikke holde de andre nede. Det prøves igen ved næste opstart.
+                logger.LogError(ex, "Course {Slug} could not be upgraded", item.Slug);
+            }
+        }
     }
 
     public async Task CleanupAsync(CancellationToken cancellationToken = default)
@@ -386,7 +402,8 @@ public class CourseManager(
         Category = course.Category,
         DurationMinutes = course.DurationMinutes,
         CoverPath = course.CoverPath,
+        FormatVersion = course.FormatVersion,
         Slides = course.Slides,
-        Files = [.. course.Files.Select(x => new SaveCourseFileDto { CoursePath = x.CoursePath, OpenRead = () => courseRepository.OpenRead(x) })]
+        Files = [.. course.Files.Select(x => new SaveCourseFileDto { CoursePath = x.CoursePath, OpenRead = () => courseRepository.OpenRead(x), CorrectedAt = x.CorrectedAt })]
     };
 }

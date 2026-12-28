@@ -41,9 +41,10 @@ public static class CourseAdminViewModelMapper
             PlannedBreakMinutes = Math.Max(0, report.DurationMinutes - report.PlannedSlideMinutes),
             SlideCount = report.SlideCount,
             AssetCount = report.AssetCount,
-            MaterialCount = report.MaterialCount,
-            ExerciseCount = report.ExerciseCount,
-            ExerciseFileCount = report.ExerciseFileCount,
+            StudentFileCount = report.StudentFileCount,
+            InstructorFileCount = report.InstructorFileCount,
+            ConvertedCount = report.ConvertedCount,
+            IsUpgraded = report.IsUpgraded,
             Changes = details.Changes is null ? null : new CourseChangesViewModel
             {
                 Added = details.Changes.Added,

@@ -1,5 +1,4 @@
 using Microsoft.AspNetCore.Mvc;
-using web.Data.Models;
 using web.Infrastructure.Slides;
 using web.Managers.Courses.Interfaces;
 using web.Repositories.Courses.Interfaces;
@@ -46,7 +45,7 @@ public class CoursesController(ICourseRepository courseRepository, ICourseManage
     }
 
     /// <param name="id">Kursets ID.</param>
-    /// <param name="folder">Øvelsesmappens navn, fx arbejdsfiler.</param>
+    /// <param name="folder">Mappens sti, fx kursister/oevelser/arbejdsfiler.</param>
     [HttpGet]
     public async Task<IActionResult> DownloadFolder(string id, string folder, CancellationToken cancellationToken)
     {

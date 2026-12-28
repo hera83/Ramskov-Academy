@@ -16,5 +16,6 @@ public interface ICourseRepository
     Task<CourseFileDto?> AddFileAsync(string slug, SaveCourseFileDto file, CancellationToken cancellationToken = default);
     Task<CourseFileDto?> ReplaceFileAsync(Guid fileId, Func<Stream> openRead, CancellationToken cancellationToken = default);
     Task<bool> DeleteFileAsync(Guid fileId, CancellationToken cancellationToken = default);
+    Task<string> SaveBackupAsync(string name, Func<Stream, CancellationToken, Task> write, CancellationToken cancellationToken = default);
     Task<int> DeleteOrphanFilesAsync(CancellationToken cancellationToken = default);
 }

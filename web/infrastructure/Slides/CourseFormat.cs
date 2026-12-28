@@ -1,26 +1,35 @@
 using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.StaticFiles;
-using web.Data.Models;
 
 namespace web.Infrastructure.Slides;
 
 /// <summary>Reglerne for kursusformatet: ID, stier, filtyper og længder (documents/undervisnings-instructions.md).</summary>
 public static partial class CourseFormat
 {
+    /// <summary>schemaVersion i course.json. Et ældre kursus bliver opgraderet, når det uploades, eller når appen starter.</summary>
+    public const int CurrentVersion = 2;
+
     public const int MaxSlugLength = 100;
     public const int MaxTitleLength = 200;
     public const int MaxDescriptionLength = 2000;
     public const int MaxCategoryLength = 100;
-    public const int MaxPathLength = 200;
+    public const int MaxPathLength = 250;
     public const int MaxHtmlLength = 100_000;
     public const int MaxNotesLength = 20_000;
+    public const double MaxSlideMinutes = 999;
 
     public const string AssetFolder = "assets/";
-    public const string MaterialFolder = "materialer/";
-    public const string ExerciseFolder = "oevelser/";
+    public const string DocumentAssetFolder = "assets/dokumenter/";
+    public const string StudentFolder = "kursister/";
+    public const string ExerciseFolder = "kursister/oevelser/";
+    public const string InstructorFolder = "underviser/";
     public const string SlideFolder = "slides/";
-    public const string StudentMaterial = "materialer/kursistmateriale.docx";
-    public const string InstructorGuide = "materialer/instruktoerguide.docx";
+    public const string StudentMaterial = "kursister/kursistmateriale.md";
+    public const string InstructorGuide = "underviser/instruktoerguide.md";
+
+    // Format 1
+    private const string OldMaterialFolder = "materialer/";
+    private const string OldExerciseFolder = "oevelser/";
 
     private static readonly FileExtensionContentTypeProvider ContentTypes = new();
 
@@ -38,7 +47,7 @@ public static partial class CourseFormat
 
     public static bool IsValidSlug(string? slug) => slug is not null && slug.Length <= MaxSlugLength && SlugRegex().IsMatch(slug);
 
-    /// <summary>En relativ sti uden mellemrum, æ, ø, å og andre specialtegn. I øvelsesmapper må navne også starte med punktum og understregning.</summary>
+    /// <summary>En relativ sti uden mellemrum, æ, ø, å og andre specialtegn. I undermapper til dokumenterne må navne også starte med punktum og understregning.</summary>
     public static bool IsValidPath(string? path)
     {
         if (string.IsNullOrEmpty(path) || path.Length > MaxPathLength)
@@ -46,8 +55,9 @@ public static partial class CourseFormat
             return false;
         }
 
-        var inExerciseFolder = path.StartsWith(ExerciseFolder, StringComparison.Ordinal) && path.Count(x => x == '/') > 1;
-        return path.Split('/').All(x => (inExerciseFolder ? ExerciseNameRegex() : NameRegex()).IsMatch(x) && x is not ("." or ".."));
+        // Arbejdsfiler kan fx være .gitignore og __init__.py.
+        var inSubfolder = path.Count(x => x == '/') > 1 && !path.StartsWith(AssetFolder, StringComparison.Ordinal) && IsContent(path);
+        return path.Split('/').All(x => (inSubfolder ? WorkFileNameRegex() : NameRegex()).IsMatch(x) && x is not ("." or ".."));
     }
 
     public static bool IsImage(string path) => ContentType(path).StartsWith("image/", StringComparison.Ordinal) && IsMedia(path);
@@ -65,17 +75,49 @@ public static partial class CourseFormat
     /// <summary>Hvilken slags fil stien er, eller null, hvis den ikke hører til i en af formatets mapper.</summary>
     public static CourseFileKind? KindOf(string path) =>
         path.StartsWith(AssetFolder, StringComparison.Ordinal) ? CourseFileKind.Asset
-        : path.StartsWith(MaterialFolder, StringComparison.Ordinal) ? CourseFileKind.Material
-        : !path.StartsWith(ExerciseFolder, StringComparison.Ordinal) ? null
-        : path.IndexOf('/', ExerciseFolder.Length) < 0 ? CourseFileKind.Exercise : CourseFileKind.ExerciseFile;
+        : path.StartsWith(StudentFolder, StringComparison.Ordinal) ? CourseFileKind.Student
+        : path.StartsWith(InstructorFolder, StringComparison.Ordinal) ? CourseFileKind.Instructor
+        : null;
 
-    /// <summary>Mappen med arbejdsfiler, fx oevelser/arbejdsfiler, for en sti i oevelser/&lt;mappe&gt;/.</summary>
-    public static string? ExerciseFolderOf(string path) =>
-        KindOf(path) == CourseFileKind.ExerciseFile ? path[..path.IndexOf('/', ExerciseFolder.Length)] : null;
+    /// <summary>Om stien hører til i en af mapperne i formatets nuværende eller tidligere udgave.</summary>
+    public static bool IsContent(string path, int? version = null) =>
+        path.StartsWith(AssetFolder, StringComparison.Ordinal) ||
+        (version is null or >= CurrentVersion && KindOf(path) is not null) ||
+        (version is null or < CurrentVersion && (path.StartsWith(OldMaterialFolder, StringComparison.Ordinal) || path.StartsWith(OldExerciseFolder, StringComparison.Ordinal)));
 
-    /// <summary>Dokumenter, der kan slettes ét for ét. Formatet kræver de to faste, og filer i en øvelsesmappe hører sammen.</summary>
-    public static bool CanDelete(string path) =>
-        KindOf(path) is CourseFileKind.Material or CourseFileKind.Exercise && path is not (StudentMaterial or InstructorGuide);
+    /// <summary>Et dokument til kursisterne eller underviseren.</summary>
+    public static bool IsDocument(string path) => KindOf(path) is CourseFileKind.Student or CourseFileKind.Instructor;
+
+    public static bool IsMarkdown(string path) => path.EndsWith(".md", StringComparison.OrdinalIgnoreCase);
+
+    public static bool IsWord(string path) => path.EndsWith(".docx", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>En fil i en mappe under øvelserne. Kursisterne arbejder i den, så den skal beholde sit format.</summary>
+    public static bool IsWorkFile(string path) =>
+        path.StartsWith(ExerciseFolder, StringComparison.Ordinal) && path.IndexOf('/', ExerciseFolder.Length) > 0;
+
+    /// <summary>Et øvelsesark, der ligger direkte i kursister/oevelser/.</summary>
+    public static bool IsExerciseSheet(string path) =>
+        path.StartsWith(ExerciseFolder, StringComparison.Ordinal) && path.IndexOf('/', ExerciseFolder.Length) < 0;
+
+    /// <summary>Hvor en sti fra format 1 hører til nu. Instruktørguiden og ekstra materialer har altid været til underviseren.</summary>
+    public static string ToCurrentPath(string path) =>
+        path.StartsWith(OldExerciseFolder, StringComparison.Ordinal) ? StudentFolder + path
+        : path == "materialer/kursistmateriale.docx" ? StudentFolder + "kursistmateriale.docx"
+        : path.StartsWith(OldMaterialFolder, StringComparison.Ordinal) ? InstructorFolder + path[OldMaterialFolder.Length..]
+        : path;
+
+    /// <summary>Filens navn uden mapper.</summary>
+    public static string NameOf(string path) => path[(path.LastIndexOf('/') + 1)..];
+
+    /// <summary>Mapperne, en fil ligger i, uden den yderste: kursister/oevelser/filer/a.csv giver kursister/oevelser og kursister/oevelser/filer.</summary>
+    public static IEnumerable<string> FoldersOf(string path)
+    {
+        for (var i = path.IndexOf('/', path.IndexOf('/') + 1); i > 0; i = path.IndexOf('/', i + 1))
+        {
+            yield return path[..i];
+        }
+    }
 
     [GeneratedRegex(@"\A[a-z0-9]+(?:-[a-z0-9]+)*\z")]
     private static partial Regex SlugRegex();
@@ -84,5 +126,5 @@ public static partial class CourseFormat
     private static partial Regex NameRegex();
 
     [GeneratedRegex(@"\A[A-Za-z0-9._][A-Za-z0-9._-]*\z")]
-    private static partial Regex ExerciseNameRegex();
+    private static partial Regex WorkFileNameRegex();
 }

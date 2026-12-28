@@ -15,6 +15,7 @@ namespace web.Repositories.Courses;
 public class CourseRepository(WebDbContext dbContext, AppFileStore fileStore) : ICourseRepository
 {
     private const string Folder = "Courses";
+    private const string BackupFolder = "Backups";
 
     public Task<List<CourseListItemDto>> GetAllAsync(CancellationToken cancellationToken = default) =>
         dbContext.Courses.AsNoTracking()
@@ -162,6 +163,22 @@ public class CourseRepository(WebDbContext dbContext, AppFileStore fileStore) : 
         return true;
     }
 
+    public async Task<string> SaveBackupAsync(string name, Func<Stream, CancellationToken, Task> write, CancellationToken cancellationToken = default)
+    {
+        var relativePath = $"{BackupFolder}/{name}-{DateTime.UtcNow:yyyyMMdd-HHmmss}.zip";
+        try
+        {
+            await fileStore.WriteAsync(relativePath, write, cancellationToken);
+        }
+        catch
+        {
+            fileStore.Delete([relativePath]);
+            throw;
+        }
+
+        return relativePath;
+    }
+
     public async Task<int> DeleteOrphanFilesAsync(CancellationToken cancellationToken = default)
     {
         var known = await dbContext.CourseFiles.Select(x => x.RelativePath).ToHashSetAsync(cancellationToken);
@@ -177,7 +194,9 @@ public class CourseRepository(WebDbContext dbContext, AppFileStore fileStore) : 
             List<CourseFile> files = [];
             foreach (var file in dto.Files)
             {
-                files.Add(await WriteFileAsync(file, course.Id, newFiles, cancellationToken));
+                var entity = await WriteFileAsync(file, course.Id, newFiles, cancellationToken);
+                entity.CorrectedAt = file.CorrectedAt;
+                files.Add(entity);
             }
 
             await using var transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken);

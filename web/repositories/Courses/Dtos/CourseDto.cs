@@ -9,6 +9,10 @@ public class CourseDto
     public string Category { get; set; } = string.Empty;
     public int DurationMinutes { get; set; }
     public string? CoverPath { get; set; }
+    public int FormatVersion { get; set; }
+    public Guid SlidesVersion { get; set; }
+    public DateTime? SlidesCorrectedAt { get; set; }
+    public List<string> Folders { get; set; } = [];
     public List<CourseSlideDto> Slides { get; set; } = [];
     public List<CourseFileDto> Files { get; set; } = [];
 }

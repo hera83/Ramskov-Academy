@@ -4,10 +4,9 @@ public class CourseFile : EntityBase
 {
     public Guid CourseId { get; set; }
 
-    /// <summary>Stien i kursusmappen, fx oevelser/01-moedet.docx.</summary>
+    /// <summary>Stien i kursusmappen, fx kursister/oevelser/01-moedet.md.</summary>
     public string CoursePath { get; set; } = string.Empty;
 
-    public CourseFileKind Kind { get; set; }
     public string OriginalFileName { get; set; } = string.Empty;
 
     /// <summary>Stien på disken, relativt til app_files/.</summary>

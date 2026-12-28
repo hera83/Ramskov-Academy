@@ -14,9 +14,10 @@ public class DetailsCourseAdminViewModel
 
     public int SlideCount { get; set; }
     public int AssetCount { get; set; }
-    public int MaterialCount { get; set; }
-    public int ExerciseCount { get; set; }
-    public int ExerciseFileCount { get; set; }
+    public int StudentFileCount { get; set; }
+    public int InstructorFileCount { get; set; }
+    public int ConvertedCount { get; set; }
+    public bool IsUpgraded { get; set; }
 
     /// <summary>Null, når kurset er nyt eller har fejl.</summary>
     public CourseChangesViewModel? Changes { get; set; }
