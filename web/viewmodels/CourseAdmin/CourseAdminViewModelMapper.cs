@@ -1,7 +1,6 @@
 using web.Extensions;
 using web.Managers.Courses;
 using web.Managers.Courses.Dtos;
-using web.ViewModels.CourseDocuments;
 
 namespace web.ViewModels.CourseAdmin;
 

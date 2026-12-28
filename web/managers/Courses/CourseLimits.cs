@@ -11,6 +11,9 @@ public static class CourseLimits
     /// <summary>Højst for ét dokument, der uploades på kursussiden.</summary>
     public const long MaxDocumentBytes = 50L * 1024 * 1024;
 
+    /// <summary>Højst for et Markdown-dokument, der skal vises og rettes på siden.</summary>
+    public const int MaxMarkdownBytes = 2 * 1024 * 1024;
+
     public const int MaxFilesPerCourse = 2000;
     public const int MaxManifestBytes = 10 * 1024 * 1024;
     public const int MaxSlideBytes = 1024 * 1024;

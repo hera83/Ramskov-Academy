@@ -8,6 +8,7 @@
 @section Styles {
     <link rel="stylesheet" href="~/css/deck.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/presenter.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/materials.css" asp-append-version="true" />
 }
 
 <div class="viewer-head">
@@ -16,7 +17,7 @@
         <h1 id="courseTitle">@Model.Title</h1>
         <p>@Model.Category · @Model.DurationMinutes min. · @count @(count == 1 ? "slide" : "slides")</p>
     </div>
-    <a class="button" href="#materialer">Materialer</a>
+    <button id="openMaterials" class="needs-js" type="button">Materialer</button>
     <button id="start" class="primary needs-js" type="button"><span aria-hidden="true">▶</span> Start præsentation</button>
 </div>
 <noscript><p class="status warn">Slides og noter kræver, at JavaScript er slået til i browseren.</p></noscript>
@@ -41,8 +42,6 @@
     </section>
 </div>
 
-<partial name="_MaterialsPartial" model="Model.Materials" />
-
 <div id="presentation" class="presentation" tabindex="-1" aria-label="Præsentation" hidden>
     <div id="presentSlide" class="slide-frame"></div>
     <div id="presentToolbar" class="present-toolbar">
@@ -54,6 +53,8 @@
 </div>
 
 <partial name="_PresenterPartial" />
+
+<partial name="_MaterialsPartial" model="Model.Slug" />
 
 @* Alle slides følger med siden. Billeder hentes først, når et slide bliver tegnet. *@
 <div id="slides" data-duration="@Model.DurationMinutes" hidden>

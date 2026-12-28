@@ -22,7 +22,7 @@ public static partial class MarkdownRenderer
         .Build();
 
     /// <param name="markdown">Dokumentet.</param>
-    /// <param name="resolve">Finder adressen på en fil i kurset ud fra stien fra kursets rod, eller null, hvis den ikke findes.</param>
+    /// <param name="resolve">Finder adressen på en fil i kurset ud fra linket, eller null, hvis den ikke findes.</param>
     public static string ToHtml(string markdown, Func<string, MarkdownLink?> resolve)
     {
         var document = Markdown.Parse(markdown, Pipeline);
@@ -56,7 +56,7 @@ public static partial class MarkdownRenderer
             return;
         }
 
-        if (resolve(ToCoursePath(url)) is { } target)
+        if (resolve(url) is { } target)
         {
             link.Url = target.Url;
             if (target.DocumentId is { } id)
@@ -78,13 +78,6 @@ public static partial class MarkdownRenderer
         link.ReplaceBy(text);
     }
 
-    /// <summary>Stien fra kursets rod. "../" og "./" foran springes over, så et link stadig virker, når dokumentet flyttes.</summary>
-    private static string ToCoursePath(string url)
-    {
-        var end = url.IndexOfAny(['?', '#']);
-        return LeadingRegex().Replace(Uri.UnescapeDataString(end < 0 ? url : url[..end]), string.Empty);
-    }
-
     private static bool IsWebAddress(string url) =>
         url.StartsWith("https://", StringComparison.OrdinalIgnoreCase) || url.StartsWith("http://", StringComparison.OrdinalIgnoreCase);
 
@@ -97,7 +90,4 @@ public static partial class MarkdownRenderer
 
     [GeneratedRegex(@"<t([dh])>.*?</t\1>", RegexOptions.Singleline)]
     private static partial Regex CellRegex();
-
-    [GeneratedRegex(@"\A(?:\.{0,2}/)+")]
-    private static partial Regex LeadingRegex();
 }

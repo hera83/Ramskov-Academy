@@ -64,6 +64,28 @@ public static class CoursePackageWriter
         await WriteEntryAsync(archive, path, source, cancellationToken);
     }
 
+    /// <summary>En ZIP i en midlertidig fil, som slettes, når den lukkes. Så får browseren størrelsen, og en fejl ses, før downloaden begynder.</summary>
+    public static async Task<Stream> CreateTemporaryZipAsync(Func<ZipArchive, Task> write, CancellationToken cancellationToken)
+    {
+        var content = new FileStream(Path.Combine(Path.GetTempPath(), $"academy-{Guid.NewGuid():N}.zip"), FileMode.CreateNew, FileAccess.ReadWrite,
+            FileShare.None, 81920, FileOptions.Asynchronous | FileOptions.DeleteOnClose);
+        try
+        {
+            await using (var archive = await ZipArchive.CreateAsync(content, ZipArchiveMode.Create, leaveOpen: true, entryNameEncoding: null, cancellationToken))
+            {
+                await write(archive);
+            }
+
+            content.Position = 0;
+            return content;
+        }
+        catch
+        {
+            await content.DisposeAsync();
+            throw;
+        }
+    }
+
     public static async Task WriteEntryAsync(ZipArchive archive, string path, Stream source, CancellationToken cancellationToken)
     {
         // Billeder, video og Office-filer er allerede pakket. At pakke dem igen tager tid uden at spare plads.

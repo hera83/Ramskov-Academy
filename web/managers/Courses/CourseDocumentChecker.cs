@@ -6,9 +6,6 @@ namespace web.Managers.Courses;
 /// <summary>Kontrollerer, at et dokument er helt og er den type, som filnavnet siger.</summary>
 public static class CourseDocumentChecker
 {
-    /// <summary>Typerne, der kan uploades som nye dokumenter.</summary>
-    public static readonly IReadOnlyList<string> AllowedExtensions = [".docx", ".xlsx", ".pptx", ".pdf", ".txt", ".md", ".csv"];
-
     // En Office-fil er en ZIP med en indholdsliste og en mappe med selve dokumentet.
     private static readonly Dictionary<string, string> OfficeFolders = new(StringComparer.OrdinalIgnoreCase)
     {

@@ -2,6 +2,7 @@
 // Underviservisningen med to skærme ligger i presenter.js.
 import { el, keepVisible, notes, renderSlide } from './deck.js';
 import { createPresenter } from './presenter.js';
+import './materials.js';
 
 const $ = id => document.getElementById(id);
 const course = {
@@ -84,6 +85,8 @@ function endPresentation() {
 
 function onKey(e) {
   const target = e.target;
+  // Tasterne hører til den åbne dialog, men slidevinduet på den anden skærm kan stadig skifte slide.
+  if (target.ownerDocument === document && document.querySelector('dialog[open]')) return;
   if (e.altKey || e.ctrlKey || e.metaKey || !$('themeMenu').hidden || target.matches('input, textarea, select, video')) return;
   if (presenter.onKey(e)) return;
   const onControl = target.matches('button, summary');

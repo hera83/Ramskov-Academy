@@ -112,6 +112,8 @@ public static class CourseUpgrader
 
     public static string Hash(byte[] content) => Convert.ToHexStringLower(SHA256.HashData(content));
 
+    public static string Hash(Stream content) => Convert.ToHexStringLower(SHA256.HashData(content));
+
     private static (List<(SaveCourseFileDto File, string Markdown)> Converted, List<string> Broken) ConvertWordFiles(
         SaveCourseDto course, List<SaveCourseFileDto> wordFiles, Dictionary<string, string> moved)
     {

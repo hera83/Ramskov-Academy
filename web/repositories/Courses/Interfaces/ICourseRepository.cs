@@ -10,12 +10,11 @@ public interface ICourseRepository
     Task<CourseDto?> GetByFileIdAsync(Guid fileId, CancellationToken cancellationToken = default);
     string GetAbsolutePath(CourseFileDto file);
     Stream OpenRead(CourseFileDto file);
+    Task<string> ReadTextAsync(CourseFileDto file, CancellationToken cancellationToken = default);
     Task<bool> CreateAsync(SaveCourseDto dto, CancellationToken cancellationToken = default);
     Task<bool> ReplaceAsync(SaveCourseDto dto, CancellationToken cancellationToken = default);
     Task<bool> DeleteAsync(string slug, CancellationToken cancellationToken = default);
-    Task<CourseFileDto?> AddFileAsync(string slug, SaveCourseFileDto file, CancellationToken cancellationToken = default);
-    Task<CourseFileDto?> ReplaceFileAsync(Guid fileId, Func<Stream> openRead, CancellationToken cancellationToken = default);
-    Task<bool> DeleteFileAsync(Guid fileId, CancellationToken cancellationToken = default);
+    Task<bool> UpdateFilesAsync(string slug, UpdateCourseFilesDto dto, CancellationToken cancellationToken = default);
     Task<string> SaveBackupAsync(string name, Func<Stream, CancellationToken, Task> write, CancellationToken cancellationToken = default);
     Task<int> DeleteOrphanFilesAsync(CancellationToken cancellationToken = default);
 }

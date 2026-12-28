@@ -119,6 +119,13 @@ public static partial class CourseFormat
         }
     }
 
+    /// <summary>Alle mapper til dokumenter: dem, der har filer, og de tomme. Mapperne over dem er med, men ikke kursister og underviser selv.</summary>
+    public static SortedSet<string> FoldersIn(IEnumerable<string> paths, IEnumerable<string> emptyFolders) =>
+        new(paths.Where(IsDocument).Concat(emptyFolders.Select(x => x + "/x")).SelectMany(FoldersOf), StringComparer.Ordinal);
+
+    /// <summary>Mappen, en fil eller mappe ligger i.</summary>
+    public static string ParentOf(string path) => path[..Math.Max(0, path.LastIndexOf('/'))];
+
     [GeneratedRegex(@"\A[a-z0-9]+(?:-[a-z0-9]+)*\z")]
     private static partial Regex SlugRegex();
 

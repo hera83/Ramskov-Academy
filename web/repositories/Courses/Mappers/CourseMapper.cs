@@ -90,13 +90,18 @@ public static class CourseMapper
         Minutes = dto.Minutes
     };
 
-    public static CourseFile ToFileEntity(string coursePath, Guid courseId, string relativePath, long sizeBytes) => new()
+    public static CourseFile ToEntity(this SaveCourseFileDto dto, Guid courseId, string relativePath, long sizeBytes)
     {
-        CourseId = courseId,
-        CoursePath = CourseFormat.IsContent(coursePath) ? coursePath : throw new ArgumentException($"Stien {coursePath} hører ikke til i et kursus.", nameof(coursePath)),
-        OriginalFileName = CourseFormat.NameOf(coursePath),
-        RelativePath = relativePath,
-        ContentType = CourseFormat.ContentType(coursePath),
-        SizeBytes = sizeBytes
-    };
+        var entity = new CourseFile { CourseId = courseId, RelativePath = relativePath, SizeBytes = sizeBytes, CorrectedAt = dto.CorrectedAt };
+        entity.MoveTo(dto.CoursePath);
+        return entity;
+    }
+
+    /// <summary>Giver filen en sti i kurset og det navn og den type, der følger af den.</summary>
+    public static void MoveTo(this CourseFile entity, string coursePath)
+    {
+        entity.CoursePath = CourseFormat.IsContent(coursePath) ? coursePath : throw new ArgumentException($"Stien {coursePath} hører ikke til i et kursus.", nameof(coursePath));
+        entity.OriginalFileName = CourseFormat.NameOf(coursePath);
+        entity.ContentType = CourseFormat.ContentType(coursePath);
+    }
 }

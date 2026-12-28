@@ -1,38 +1,50 @@
-@model web.ViewModels.Courses.CourseMaterialsViewModel
-<section id="materialer" class="materials" aria-labelledby="materialsTitle">
-    <div class="section-head">
+@using web.Managers.Courses
+@model string
+@{
+    var isAdmin = User.IsInRole(UserClaimTypes.AdminRole);
+}
+@* Kursets filer som i en filmappe. materials.js fylder listen, når panelet åbner. *@
+<dialog id="materials" class="materials" aria-labelledby="materialsTitle"
+        data-list="@Url.Action("Materials", "Courses", new { id = Model })"
+        data-file="@Url.Action("Download", "Courses", new { id = Guid.Empty })"
+        data-max-bytes="@CourseLimits.MaxDocumentBytes"
+        data-change="@(isAdmin ? Url.Action("Upload", "CourseMaterials", new { id = Model }) : null)">
+    <div class="dialog-head">
         <h2 id="materialsTitle">Materialer</h2>
-        @if (User.IsInRole(UserClaimTypes.AdminRole))
-        {
-            <a class="button" asp-controller="CourseDocuments" asp-action="Create" asp-route-id="@Model.Slug">Upload dokument</a>
-        }
+        <button type="button" class="icon-button" data-close aria-label="Luk materialer">✕</button>
     </div>
-    @if (TempData[web.Controllers.CourseDocumentsController.MessageKey] is string message)
+    <p id="materialsStatus" class="status hidden" role="status"></p>
+    <div id="materialsSections" class="material-groups"></div>
+    <form id="materialsDownload" asp-controller="Courses" asp-action="DownloadSelected" asp-route-id="@Model" method="post" hidden></form>
+</dialog>
+
+@* Et Markdown-dokument. document.js henter det. *@
+<dialog id="document" class="document" aria-labelledby="documentTitle"
+        data-url="@Url.Action("Document", "Courses", new { id = Guid.Empty })"
+        data-file="@Url.Action("Download", "Courses", new { id = Guid.Empty })"
+        data-save="@(isAdmin ? Url.Action("Save", "CourseMaterials", new { id = Guid.Empty }) : null)">
+    <div class="dialog-head">
+        <button id="documentBack" type="button" class="icon-button" aria-label="Forrige dokument" hidden>←</button>
+        <h2 id="documentTitle"></h2>
+        <div class="button-row">
+            @if (isAdmin)
+            {
+                <button id="documentEdit" type="button">Rediger</button>
+                <button id="documentSave" type="button" class="primary" hidden>Gem</button>
+                <button id="documentCancel" type="button" hidden>Annullér</button>
+            }
+            <a id="documentDownload" class="button" href="#">Download</a>
+            <button id="documentPrint" type="button">Print</button>
+            <button type="button" class="icon-button" data-close aria-label="Luk dokumentet">✕</button>
+        </div>
+    </div>
+    <p id="documentStatus" class="status error hidden" role="alert"></p>
+    @if (isAdmin)
     {
-        <p class="status good" role="status">@message</p>
+        <div id="documentEditor" class="text-editor" hidden>
+            <div id="documentTools" class="text-tools" role="toolbar" aria-label="Formatering"></div>
+            <textarea id="documentText" spellcheck="true" aria-label="Dokumentets tekst"></textarea>
+        </div>
     }
-    <div class="material-groups">
-        <div class="box wide">
-            <h3>Til kursisterne</h3>
-            <ul class="files">
-                @foreach (var file in Model.StudentFiles) { <partial name="_FilePartial" model="file" /> }
-                @foreach (var folder in Model.ExerciseFolders)
-                {
-                    <li>
-                        <a asp-action="DownloadFolder" asp-route-id="@Model.Slug" asp-route-folder="@folder.Path">@folder.Name</a>
-                        <span class="file-info">Arbejdsfiler, ZIP med @folder.Files.Count @(folder.Files.Count == 1 ? "fil" : "filer"), @folder.Size</span>
-                        <details>
-                            <summary>Vis filerne</summary>
-                            <ul class="files">@foreach (var file in folder.Files) { <partial name="_FilePartial" model="file" /> }</ul>
-                        </details>
-                    </li>
-                }
-            </ul>
-        </div>
-        <div class="box wide">
-            <h3>Til underviseren</h3>
-            <p class="hint">Instruktørguiden har løsningsforslag og skal ikke deles ud.</p>
-            <ul class="files">@foreach (var file in Model.InstructorFiles) { <partial name="_FilePartial" model="file" /> }</ul>
-        </div>
-    </div>
-</section>
+    <div id="documentBody" class="doc" tabindex="-1"></div>
+</dialog>

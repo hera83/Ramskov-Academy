@@ -60,6 +60,12 @@ public class CourseRepository(WebDbContext dbContext, AppFileStore fileStore) : 
 
     public Stream OpenRead(CourseFileDto file) => fileStore.OpenRead(file.RelativePath);
 
+    public async Task<string> ReadTextAsync(CourseFileDto file, CancellationToken cancellationToken = default)
+    {
+        using var reader = new StreamReader(OpenRead(file));
+        return await reader.ReadToEndAsync(cancellationToken);
+    }
+
     public async Task<bool> CreateAsync(SaveCourseDto dto, CancellationToken cancellationToken = default)
     {
         if (await dbContext.Courses.AnyAsync(x => x.Slug == dto.Slug, cancellationToken))
@@ -103,63 +109,78 @@ public class CourseRepository(WebDbContext dbContext, AppFileStore fileStore) : 
         return true;
     }
 
-    public async Task<CourseFileDto?> AddFileAsync(string slug, SaveCourseFileDto file, CancellationToken cancellationToken = default)
+    public async Task<bool> UpdateFilesAsync(string slug, UpdateCourseFilesDto dto, CancellationToken cancellationToken = default)
     {
         var course = await dbContext.Courses.FirstOrDefaultAsync(x => x.Slug == slug, cancellationToken);
-        if (course is null || await dbContext.CourseFiles.AnyAsync(x => x.CourseId == course.Id && x.CoursePath == file.CoursePath, cancellationToken))
-        {
-            return null;
-        }
-
-        List<string> written = [];
-        return await SaveFileAsync(course, written, async () =>
-        {
-            var entity = await WriteFileAsync(file, course.Id, written, cancellationToken);
-            entity.CorrectedAt = DateTime.UtcNow;
-            dbContext.CourseFiles.Add(entity);
-            return entity;
-        }, cancellationToken);
-    }
-
-    public async Task<CourseFileDto?> ReplaceFileAsync(Guid fileId, Func<Stream> openRead, CancellationToken cancellationToken = default)
-    {
-        var entity = await dbContext.CourseFiles.FirstOrDefaultAsync(x => x.Id == fileId, cancellationToken);
-        if (entity is null)
-        {
-            return null;
-        }
-
-        var course = await dbContext.Courses.FirstAsync(x => x.Id == entity.CourseId, cancellationToken);
-        var oldPath = entity.RelativePath;
-        List<string> written = [];
-        var saved = await SaveFileAsync(course, written, async () =>
-        {
-            // Rækken beholder sit id, så links til dokumentet stadig virker.
-            var next = await WriteFileAsync(new SaveCourseFileDto { CoursePath = entity.CoursePath, OpenRead = openRead }, course.Id, written, cancellationToken);
-            entity.RelativePath = next.RelativePath;
-            entity.SizeBytes = next.SizeBytes;
-            entity.CorrectedAt = DateTime.UtcNow;
-            return entity;
-        }, cancellationToken);
-        fileStore.Delete([oldPath]);
-        return saved;
-    }
-
-    public async Task<bool> DeleteFileAsync(Guid fileId, CancellationToken cancellationToken = default)
-    {
-        var entity = await dbContext.CourseFiles.FirstOrDefaultAsync(x => x.Id == fileId, cancellationToken);
-        if (entity is null)
+        if (course is null || (dto.Slides.Count > 0 && course.SlidesVersion != dto.SlidesVersion))
         {
             return false;
         }
 
-        var course = await dbContext.Courses.FirstAsync(x => x.Id == entity.CourseId, cancellationToken);
-        await SaveFileAsync(course, [], () =>
+        List<string> written = [];
+        List<string> oldFiles = [];
+        try
         {
-            dbContext.CourseFiles.Remove(entity);
-            return Task.FromResult(entity);
-        }, cancellationToken);
-        fileStore.Delete([entity.RelativePath]);
+            var ids = dto.Contents.Keys.Concat(dto.Paths.Keys).Concat(dto.Deleted).ToHashSet();
+            var files = await dbContext.CourseFiles.Where(x => x.CourseId == course.Id && ids.Contains(x.Id)).ToDictionaryAsync(x => x.Id, cancellationToken);
+            if (files.Count != ids.Count)
+            {
+                // En anden har slettet en af filerne i mellemtiden.
+                dbContext.ChangeTracker.Clear();
+                return false;
+            }
+
+            foreach (var id in dto.Deleted)
+            {
+                oldFiles.Add(files[id].RelativePath);
+                dbContext.CourseFiles.Remove(files[id]);
+            }
+
+            foreach (var (id, path) in dto.Paths)
+            {
+                files[id].MoveTo(path);
+            }
+
+            foreach (var (id, content) in dto.Contents)
+            {
+                // Rækken beholder sit id, så links til dokumentet stadig virker.
+                var next = await WriteFileAsync(content, course.Id, written, cancellationToken);
+                oldFiles.Add(files[id].RelativePath);
+                files[id].RelativePath = next.RelativePath;
+                files[id].SizeBytes = next.SizeBytes;
+                files[id].CorrectedAt = content.CorrectedAt;
+            }
+
+            foreach (var file in dto.Added)
+            {
+                dbContext.CourseFiles.Add(await WriteFileAsync(file, course.Id, written, cancellationToken));
+            }
+
+            if (dto.Slides.Count > 0)
+            {
+                var slides = await dbContext.CourseSlides.Where(x => x.CourseId == course.Id).ToDictionaryAsync(x => x.Number, cancellationToken);
+                foreach (var slide in dto.Slides)
+                {
+                    slides[slide.Number].Html = slide.Html;
+                    slides[slide.Number].Notes = slide.Notes;
+                }
+
+                course.SlidesVersion = Guid.NewGuid();
+            }
+
+            course.Folders = dto.Folders ?? course.Folders;
+            // UpdatedAt skal også ændres, når kun filer er nye.
+            dbContext.Entry(course).State = EntityState.Modified;
+            await dbContext.SaveChangesAsync(cancellationToken);
+        }
+        catch
+        {
+            dbContext.ChangeTracker.Clear();
+            fileStore.Delete(written);
+            throw;
+        }
+
+        fileStore.Delete(oldFiles);
         return true;
     }
 
@@ -194,9 +215,7 @@ public class CourseRepository(WebDbContext dbContext, AppFileStore fileStore) : 
             List<CourseFile> files = [];
             foreach (var file in dto.Files)
             {
-                var entity = await WriteFileAsync(file, course.Id, newFiles, cancellationToken);
-                entity.CorrectedAt = file.CorrectedAt;
-                files.Add(entity);
+                files.Add(await WriteFileAsync(file, course.Id, newFiles, cancellationToken));
             }
 
             await using var transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken);
@@ -228,24 +247,6 @@ public class CourseRepository(WebDbContext dbContext, AppFileStore fileStore) : 
         fileStore.Delete(oldFiles);
     }
 
-    // Gemmer én ændret fil og kursets UpdatedAt. Går det galt, fjernes den nye fil igen.
-    private async Task<CourseFileDto> SaveFileAsync(Course course, List<string> written, Func<Task<CourseFile>> change, CancellationToken cancellationToken)
-    {
-        try
-        {
-            var entity = await change();
-            dbContext.Entry(course).State = EntityState.Modified;
-            await dbContext.SaveChangesAsync(cancellationToken);
-            return entity.ToDto();
-        }
-        catch
-        {
-            dbContext.ChangeTracker.Clear();
-            fileStore.Delete(written);
-            throw;
-        }
-    }
-
     private async Task<CourseFile> WriteFileAsync(SaveCourseFileDto file, Guid courseId, List<string> written, CancellationToken cancellationToken)
     {
         var relativePath = AppFileStore.NewPath(Folder, Path.GetExtension(file.CoursePath));
@@ -255,6 +256,6 @@ public class CourseRepository(WebDbContext dbContext, AppFileStore fileStore) : 
             await using var source = file.OpenRead();
             await source.CopyToAsync(target, token);
         }, cancellationToken);
-        return CourseMapper.ToFileEntity(file.CoursePath, courseId, relativePath, size);
+        return file.ToEntity(courseId, relativePath, size);
     }
 }

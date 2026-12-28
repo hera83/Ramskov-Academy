@@ -7,5 +7,4 @@ public class DetailsCoursesViewModel
     public string Category { get; set; } = string.Empty;
     public int DurationMinutes { get; set; }
     public List<SlideViewModel> Slides { get; set; } = [];
-    public CourseMaterialsViewModel Materials { get; set; } = new();
 }

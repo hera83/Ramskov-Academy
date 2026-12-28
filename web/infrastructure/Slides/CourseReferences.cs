@@ -50,16 +50,23 @@ public partial class CourseReferences
     /// <summary>Skriver henvisninger om, når filer har fået en ny sti. Webadresser og alt andet er uændret.</summary>
     /// <param name="text">Teksten. Det må gerne være HTML eller Markdown.</param>
     /// <param name="newPath">Den nye sti for en fil eller mappe, eller den samme, hvis den ikke er flyttet.</param>
-    public string Replace(string text, Func<string, string> newPath)
+    /// <param name="after">Kursets filer bagefter. Et bart filnavn, der ikke længere er entydigt, bliver til hele stien.</param>
+    public string Replace(string text, Func<string, string> newPath, CourseReferences? after = null)
     {
         var result = new StringBuilder(text.Length);
         foreach (var part in SlideNotes.Split(text, this))
         {
-            var old = part.FilePath ?? part.FolderPath;
-            var path = old is null ? null : newPath(old);
-            result.Append(path is null || path == old ? part.Text
-                : part.Text.TrimEnd('/') == old ? path + part.Text[old.Length..]
-                : CourseFormat.NameOf(path));
+            if ((part.FilePath ?? part.FolderPath) is not { } old)
+            {
+                result.Append(part.Text);
+                continue;
+            }
+
+            var path = newPath(old);
+            var name = CourseFormat.NameOf(path);
+            result.Append(part.Text.TrimEnd('/') == old ? path + part.Text[old.Length..]
+                : after is null || after._uniqueNames.ContainsKey(name) ? name
+                : path);
         }
 
         return result.ToString();

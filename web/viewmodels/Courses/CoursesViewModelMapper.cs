@@ -1,4 +1,5 @@
 using web.Extensions;
+using web.Infrastructure.Documents;
 using web.Infrastructure.Slides;
 using web.Repositories.Courses.Dtos;
 
@@ -24,52 +25,58 @@ public static class CoursesViewModelMapper
                 Html = SlideRenderer.Render(slide.Html, path => files.TryGetValue(path, out var id) ? assetUrl(id) : null).Html,
                 PlannedMinutes = slide.Minutes,
                 Notes = [.. SlideNotes.Split(slide.Notes, references).Select(part => part.ToNotePartViewModel(files))]
-            })],
-            Materials = course.ToCourseMaterialsViewModel()
+            })]
         };
     }
 
-    private static CourseMaterialsViewModel ToCourseMaterialsViewModel(this CourseDto course)
+    public static MaterialsCoursesViewModel ToMaterialsCoursesViewModel(this CourseDto course)
     {
-        var files = course.Files.OrderBy(x => x.CoursePath, StringComparer.Ordinal).ToList();
-        return new CourseMaterialsViewModel
+        var files = course.Files.Where(x => CourseFormat.IsDocument(x.CoursePath)).ToList();
+        return new MaterialsCoursesViewModel
         {
-            Slug = course.Slug,
-            StudentFiles =
-            [
-                .. files.Where(x => x.CoursePath == CourseFormat.StudentMaterial).Select(x => x.ToCourseFileViewModel("Kursistmateriale")),
-                .. files.Where(x => x.Kind == CourseFileKind.Student && x.CoursePath != CourseFormat.StudentMaterial && !CourseFormat.IsWorkFile(x.CoursePath))
-                    .Select(x => x.ToCourseFileViewModel(CourseFormat.IsExerciseSheet(x.CoursePath) ? "Øvelsesark" : "Dokument"))
-            ],
-            ExerciseFolders = [.. files.Where(x => CourseFormat.IsWorkFile(x.CoursePath))
-                .GroupBy(x => CourseFormat.FoldersOf(x.CoursePath).ElementAt(1))
-                .Select(folder => new CourseFolderViewModel
-                {
-                    Path = folder.Key,
-                    Name = CourseFormat.NameOf(folder.Key),
-                    Size = folder.Sum(x => x.SizeBytes).ToFileSize(),
-                    Files = [.. folder.Select(x => x.ToCourseFileViewModel("Arbejdsfil", x.CoursePath[(folder.Key.Length + 1)..]))]
-                })],
-            InstructorFiles = [.. files.Where(x => x.Kind == CourseFileKind.Instructor)
-                .Select(x => x.ToCourseFileViewModel(x.CoursePath == CourseFormat.InstructorGuide ? "Instruktørguide" : "Dokument"))]
+            Folders = [.. CourseFormat.FoldersIn(files.Select(x => x.CoursePath), course.Folders)],
+            Files = [.. files.Select(x => new MaterialFileViewModel
+            {
+                Id = x.Id,
+                Path = x.CoursePath,
+                SizeBytes = x.SizeBytes,
+                Size = x.SizeBytes.ToFileSize(),
+                ChangedAt = DateTime.SpecifyKind(x.CorrectedAt ?? x.CreatedAt, DateTimeKind.Utc),
+                IsDocument = CourseFormat.IsMarkdown(x.CoursePath)
+            })]
         };
     }
 
-    private static CourseFileViewModel ToCourseFileViewModel(this CourseFileDto file, string label, string? fileName = null) => new()
+    /// <param name="file">Dokumentet.</param>
+    /// <param name="course">Kurset, som det hører til.</param>
+    /// <param name="text">Dokumentets Markdown.</param>
+    /// <param name="canEdit">Om teksten skal med, så den kan rettes.</param>
+    /// <param name="assetUrl">Adressen på et billede i assets/.</param>
+    /// <param name="downloadUrl">Adressen, hvor en anden fil hentes.</param>
+    public static DocumentCoursesViewModel ToDocumentCoursesViewModel(this CourseFileDto file, CourseDto course, string text, bool canEdit,
+        Func<Guid, string?> assetUrl, Func<Guid, string?> downloadUrl)
     {
-        Id = file.Id,
-        Label = label,
-        FileName = fileName ?? file.OriginalFileName,
-        Size = file.SizeBytes.ToFileSize(),
-        CorrectedAt = file.CorrectedAt,
-        CanDelete = true
-    };
+        var files = course.Files.ToDictionary(x => x.CoursePath, x => x.Id);
+        return new DocumentCoursesViewModel
+        {
+            Id = file.Id,
+            FileName = file.OriginalFileName,
+            Html = MarkdownRenderer.ToHtml(text, link => MarkdownDocument.Resolve(file.CoursePath, link, files.ContainsKey) is not { } path ? null : new MarkdownLink
+            {
+                Url = (CourseFormat.KindOf(path) == CourseFileKind.Asset && CourseFormat.IsMedia(path) ? assetUrl(files[path]) : downloadUrl(files[path])) ?? string.Empty,
+                DocumentId = CourseFormat.IsDocument(path) && CourseFormat.IsMarkdown(path) ? files[path] : null
+            }),
+            Text = canEdit ? text : null,
+            Version = file.ContentVersion
+        };
+    }
 
     private static NotePartViewModel ToNotePartViewModel(this SlideNotePart part, Dictionary<string, Guid> files) => new()
     {
         Text = part.Text,
         Url = part.Url,
         FileId = part.FilePath is null ? null : files[part.FilePath],
+        IsDocument = part.FilePath is not null && CourseFormat.IsMarkdown(part.FilePath),
         FolderPath = part.FolderPath
     };
 }

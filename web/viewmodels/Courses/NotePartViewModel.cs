@@ -6,5 +6,8 @@ public class NotePartViewModel
     public string Text { get; set; } = string.Empty;
     public string? Url { get; set; }
     public Guid? FileId { get; set; }
+    /// <summary>Filen er Markdown og kan læses på siden.</summary>
+    public bool IsDocument { get; set; }
+
     public string? FolderPath { get; set; }
 }

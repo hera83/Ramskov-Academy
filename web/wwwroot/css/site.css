@@ -173,23 +173,6 @@ input[type=checkbox] { width: 18px; height: 18px; accent-color: #245b96; margin:
 .notes-text { white-space: pre-wrap; overflow-wrap: anywhere; color: var(--muted); }
 .notes-toggle { font-size: 13px; padding: 8px 12px; }
 
-/* Materialer */
-.materials { margin-top: 40px; scroll-margin-top: 20px; }
-.material-groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px; align-items: start; }
-.material-groups .box { margin: 0; padding: 22px; }
-.material-groups h3 { font-size: 17px; margin: 0 0 6px; }
-.files { list-style: none; margin: 0; padding: 0; }
-.files li { padding: 9px 0; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
-.files li:last-child { border-bottom: 0; padding-bottom: 0; }
-.files a { font-weight: 600; }
-.file-info { display: block; color: var(--muted); font-size: 13px; }
-.files details { margin-top: 6px; }
-.files summary { cursor: pointer; font-size: 13px; color: var(--accent); width: fit-content; }
-.files li:has(> .file-actions) { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 12px; }
-.file-actions { grid-area: 1 / 2 / span 2; align-self: center; display: flex; gap: 6px; }
-.files .file-actions a { font-size: 13px; padding: 3px 9px; }
-.files .files { padding-left: 14px; margin-top: 4px; border-left: 2px solid var(--line); }
-
 /* Fuld skærm på én skærm */
 .presentation { position: fixed; inset: 0; z-index: 20; background: #080b10; display: flex; align-items: center; justify-content: center; }
 .presentation .slide-frame { width: min(100vw, calc(100vh * 16 / 9)); height: min(100vh, calc(100vw * 9 / 16)); border: none; border-radius: 0; box-shadow: none; }
