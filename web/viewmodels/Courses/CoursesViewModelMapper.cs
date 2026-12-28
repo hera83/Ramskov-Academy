@@ -19,8 +19,10 @@ public static class CoursesViewModelMapper
             Title = course.Title,
             Category = course.Category,
             DurationMinutes = course.DurationMinutes,
+            SlidesVersion = course.SlidesVersion,
             Slides = [.. course.Slides.Select(slide => new SlideViewModel
             {
+                Id = slide.Id,
                 Title = slide.Title,
                 Html = SlideRenderer.Render(slide.Html, path => files.TryGetValue(path, out var id) ? assetUrl(id) : null).Html,
                 PlannedMinutes = slide.Minutes,

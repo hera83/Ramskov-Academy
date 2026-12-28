@@ -1,44 +1,67 @@
-// Kursussiden: miniaturer, det aktuelle slide, noter, taster og fuld skærm på én skærm.
-// Underviservisningen med to skærme ligger i presenter.js.
-import { el, keepVisible, notes, renderSlide } from './deck.js';
-import { createPresenter } from './presenter.js';
+// Kursussiden: miniaturer, det aktuelle slide, taster og fuld skærm på én skærm.
+// Noter og tid ligger i notes.js og underviservisningen med to skærme i presenter.js.
+import { request } from './api.js';
+import { el, keepVisible, renderSlide } from './deck.js';
 import './materials.js';
+import { createNotes } from './notes.js';
+import { createPresenter } from './presenter.js';
 
 const $ = id => document.getElementById(id);
-const course = {
-  title: $('courseTitle').textContent,
-  duration: Number($('slides').dataset.duration),
-  slides: [...$('slides').children].map(x => ({
+const course = { title: '', duration: 0, version: '', slides: [] };
+let thumbs = [];
+let index = 0;
+let presenting = false;
+
+/** Læser kurset fra siden eller fra en ny udgave af den. */
+function read(page) {
+  const data = page.getElementById('slides');
+  course.title = page.getElementById('courseTitle').textContent;
+  course.duration = Number(data.dataset.duration);
+  course.version = data.dataset.version;
+  course.slides = [...data.children].map(x => ({
+    id: x.dataset.id,
     title: x.dataset.title,
     minutes: x.dataset.minutes ? Number(x.dataset.minutes) : null,
     content: x.children[0].content,
     notes: x.children[1].content,
-  })),
-};
-const count = course.slides.length;
-let index = 0;
-let presenting = false;
+  }));
+}
 
-const thumbs = course.slides.map((slide, i) => {
-  const button = el('button', 'thumb');
-  const frame = el('div', 'slide-frame mini');
-  const label = el('span', 'thumb-label');
-  label.append(el('span', '', String(i + 1).padStart(2, '0')), el('span', '', slide.title));
-  button.type = 'button';
-  button.append(frame, label);
-  button.setAttribute('aria-label', `Slide ${i + 1}: ${slide.title}`);
-  button.addEventListener('click', () => show(i));
-  $('thumbs').append(button);
-  renderSlide(frame, course, i, true);
-  return button;
-});
+function drawThumbs() {
+  thumbs = course.slides.map((slide, i) => {
+    const button = el('button', 'thumb');
+    const frame = el('div', 'slide-frame mini');
+    const label = el('span', 'thumb-label');
+    label.append(el('span', '', String(i + 1).padStart(2, '0')), el('span', '', slide.title));
+    button.type = 'button';
+    button.append(frame, label);
+    button.setAttribute('aria-label', `Slide ${i + 1}: ${slide.title}`);
+    button.addEventListener('click', () => go(i));
+    return button;
+  });
+  $('thumbs').replaceChildren(...thumbs);
+  thumbs.forEach((thumb, i) => renderSlide(thumb.firstChild, course, i, true));
+  $('slideCount').textContent = thumbs.length;
+  $('courseCount').textContent = `${thumbs.length} ${thumbs.length === 1 ? 'slide' : 'slides'}`;
+}
+
+/** Henter kurset igen, når noget på det er ændret, uden at genindlæse siden. */
+async function reload() {
+  const slide = course.slides[index]?.id;
+  read(new DOMParser().parseFromString(await request(location.pathname, null, 'text'), 'text/html'));
+  drawThumbs();
+  const same = course.slides.findIndex(x => x.id === slide);
+  show(same < 0 ? Math.min(index, course.slides.length - 1) : same);
+}
 
 function show(i) {
+  const count = course.slides.length;
   if (i < 0 || i >= count) return;
+  if (i !== index) noteView.clearStatus();
   index = i;
   renderSlide($('preview'), course, i);
   $('position').textContent = $('presentPosition').textContent = `${i + 1} / ${count}`;
-  $('notesText').replaceChildren(notes(course.slides[i]));
+  noteView.show(course.slides[i]);
   $('prev').disabled = $('presentPrev').disabled = i === 0;
   $('next').disabled = $('presentNext').disabled = i === count - 1;
   thumbs.forEach((thumb, j) => thumb.setAttribute('aria-current', String(i === j)));
@@ -50,6 +73,14 @@ function show(i) {
   }
   presenter.show(i);
 }
+
+/** Skifter slide, men spørger først, hvis noten er rettet uden at være gemt. */
+function go(i) {
+  if (!noteView.isDirty) show(i);
+  else if (i !== index) noteView.mayLeave().then(may => { if (may) show(i); });
+}
+
+const whenSaved = action => async () => { if (await noteView.mayLeave()) { show(index); action(); } };
 
 // Fuld skærm
 let toolbarTimer;
@@ -98,20 +129,22 @@ function onKey(e) {
   const next = {
     ArrowRight: index + 1, ArrowDown: index + 1, PageDown: index + 1, ' ': onControl ? undefined : index + 1,
     ArrowLeft: index - 1, ArrowUp: index - 1, PageUp: index - 1, Backspace: index - 1,
-    Home: 0, End: count - 1,
+    Home: 0, End: course.slides.length - 1,
   }[e.key];
   if (next === undefined) return;
   e.preventDefault();
-  show(next);
+  go(next);
 }
 
+read(document);
+const noteView = createNotes(course, reload);
 const presenter = createPresenter(course, show, onKey);
-$('start').addEventListener('click', presenter.open);
+$('start').addEventListener('click', () => { if (noteView.isDirty) whenSaved(presenter.open)(); else presenter.open(); });
 document.addEventListener('keydown', onKey);
 document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement) endPresentation(); });
-$('prev').addEventListener('click', () => show(index - 1));
-$('next').addEventListener('click', () => show(index + 1));
-$('full').addEventListener('click', startPresentation);
+$('prev').addEventListener('click', () => go(index - 1));
+$('next').addEventListener('click', () => go(index + 1));
+$('full').addEventListener('click', () => { if (noteView.isDirty) whenSaved(startPresentation)(); else startPresentation(); });
 $('presentPrev').addEventListener('click', () => show(index - 1));
 $('presentNext').addEventListener('click', () => show(index + 1));
 $('presentEnd').addEventListener('click', endPresentation);
@@ -123,5 +156,8 @@ $('toggleNotes').addEventListener('click', () => {
   $('toggleNotes').textContent = visible ? 'Skjul noter' : 'Vis noter';
   $('toggleNotes').setAttribute('aria-expanded', String(visible));
 });
+// En note, der er ved at blive rettet, må ikke forsvinde. Så hentes kurset, når den er gemt.
+document.addEventListener('course-changed', () => { if (!noteView.isDirty) reload().catch(() => {}); });
 
+drawThumbs();
 show(0);

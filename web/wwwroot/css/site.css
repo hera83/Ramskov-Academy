@@ -27,7 +27,7 @@ code { font: .92em ui-monospace, SFMono-Regular, Consolas, monospace; }
 .muted { color: var(--muted); }
 .small { font-size: 13px; }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
-:is(a, button, input, select, summary):focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+:is(a, button, input, select, textarea, summary):focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
 
 /* Knapper. .button er et link, der ligner en knap. */
 button, input, select { font: inherit; }
@@ -169,7 +169,18 @@ input[type=checkbox] { width: 18px; height: 18px; accent-color: #245b96; margin:
 .slide-controls .move { display: flex; align-items: center; gap: 10px; }
 .slide-controls .position { font-variant-numeric: tabular-nums; min-width: 75px; text-align: center; color: var(--muted); font-size: 14px; }
 .notes { border: 1px solid var(--line); background: var(--surface); border-radius: 10px; padding: 17px 20px; }
-.notes h2 { font-size: 15px; margin: 0 0 7px; }
+.notes-head { display: flex; align-items: center; gap: 8px; margin-bottom: 7px; }
+.notes h2 { font-size: 15px; margin: 0; flex: 1; }
+.notes-input { display: block; width: 100%; min-height: 260px; resize: vertical; border: 1px solid var(--line); border-radius: 9px; padding: 11px 12px; background: var(--bg); color: var(--ink); font: inherit; field-sizing: content; max-height: 70vh; }
+.slide-time { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; padding: 10px 20px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); font-size: 14px; }
+.slide-time label { font-weight: 600; }
+.slide-time input { width: 82px; border: 1px solid var(--line); border-radius: 8px; padding: 6px 9px; background: var(--bg); color: var(--ink); }
+.slide-time input:user-invalid { border-color: var(--bad); }
+.slide-time-sum { margin-left: auto; color: var(--muted); }
+.slide-time-sum.over strong { color: var(--warn); }
+.save-status { flex-basis: 100%; color: var(--good); }
+.save-status:empty { display: none; }
+.save-status.bad { color: var(--bad); }
 .notes-text { white-space: pre-wrap; overflow-wrap: anywhere; color: var(--muted); }
 .notes-toggle { font-size: 13px; padding: 8px 12px; }
 

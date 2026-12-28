@@ -18,6 +18,9 @@ public static partial class CourseFormat
     public const int MaxNotesLength = 20_000;
     public const double MaxSlideMinutes = 999;
 
+    /// <summary>Højst på kursussiden. En ZIP må godt have mere.</summary>
+    public const int MaxDurationMinutes = 9999;
+
     public const string AssetFolder = "assets/";
     public const string DocumentAssetFolder = "assets/dokumenter/";
     public const string StudentFolder = "kursister/";

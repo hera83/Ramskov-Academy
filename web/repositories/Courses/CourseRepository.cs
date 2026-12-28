@@ -184,6 +184,36 @@ public class CourseRepository(WebDbContext dbContext, AppFileStore fileStore) : 
         return true;
     }
 
+    public async Task<Guid?> UpdateSlidesAsync(string slug, UpdateCourseSlidesDto dto, CancellationToken cancellationToken = default)
+    {
+        // Transaktionen har skrivelåsen fra begyndelsen, så to, der gemmer samtidig, kommer efter hinanden.
+        await using var transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken);
+        var course = await dbContext.Courses.FirstOrDefaultAsync(x => x.Slug == slug, cancellationToken);
+        if (course is null || course.SlidesVersion != dto.Version)
+        {
+            return null;
+        }
+
+        // Numrene er unikke i kurset. De gamle flyttes af vejen, så slides kan bytte plads.
+        await dbContext.CourseSlides.Where(x => x.CourseId == course.Id).ExecuteUpdateAsync(x => x.SetProperty(s => s.Number, s => -s.Number), cancellationToken);
+        var existing = await dbContext.CourseSlides.Where(x => x.CourseId == course.Id).ToDictionaryAsync(x => x.Id, cancellationToken);
+        var kept = dto.Slides.Select(x => x.Id).ToHashSet();
+        dbContext.CourseSlides.RemoveRange(existing.Values.Where(x => !kept.Contains(x.Id)));
+        foreach (var (i, slide) in dto.Slides.Index())
+        {
+            slide.Number = i + 1;
+            if (existing.TryGetValue(slide.Id, out var entity)) slide.ApplyTo(entity);
+            else dbContext.CourseSlides.Add(slide.ToEntity(course.Id));
+        }
+
+        course.DurationMinutes = dto.DurationMinutes;
+        course.SlidesVersion = Guid.NewGuid();
+        course.SlidesCorrectedAt = DateTime.UtcNow;
+        await dbContext.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        return course.SlidesVersion;
+    }
+
     public async Task<string> SaveBackupAsync(string name, Func<Stream, CancellationToken, Task> write, CancellationToken cancellationToken = default)
     {
         var relativePath = $"{BackupFolder}/{name}-{DateTime.UtcNow:yyyyMMdd-HHmmss}.zip";

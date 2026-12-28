@@ -16,13 +16,17 @@ const known = {
   413: 'Det er for stort til at blive uploadet.',
 };
 
-/** GET uden data og ellers POST med FormData eller et objekt, hvor en liste bliver til flere felter med samme navn. */
-export async function request(url, data) {
+/** Sender data som JSON. */
+export const send = (url, data) => request(url, JSON.stringify(data));
+
+/** GET uden data og ellers POST med JSON, FormData eller et objekt, hvor en liste bliver til flere felter med samme navn. */
+export async function request(url, data, type = 'json') {
   const headers = { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' };
   const options = { headers };
   if (data) {
     options.method = 'POST';
-    options.body = data instanceof FormData ? data : toForm(data);
+    options.body = typeof data === 'string' || data instanceof FormData ? data : toForm(data);
+    if (typeof data === 'string') headers['Content-Type'] = 'application/json';
     headers.RequestVerificationToken = document.querySelector('input[name=__RequestVerificationToken]').value;
   }
 
@@ -33,6 +37,7 @@ export async function request(url, data) {
     throw new ApiError(0, 'Offline', 'Der er ingen forbindelse til serveren. Prøv igen om lidt.');
   }
 
+  if (response.ok && type === 'text') return response.text();
   const isJson = /[/+]json/.test(response.headers.get('Content-Type') ?? '');
   const body = isJson ? await response.json() : null;
   if (response.ok && isJson) return body;

@@ -2,6 +2,7 @@ namespace web.ViewModels.Courses;
 
 public class SlideViewModel
 {
+    public Guid Id { get; set; }
     public string Title { get; set; } = string.Empty;
 
     /// <summary>Renset HTML fra SlideRenderer. Må sættes direkte ind på siden.</summary>

@@ -18,6 +18,8 @@ using web.Infrastructure.Logging;
 using web.Infrastructure.Security;
 using web.Managers.CourseMaterials;
 using web.Managers.CourseMaterials.Interfaces;
+using web.Managers.CourseSlides;
+using web.Managers.CourseSlides.Interfaces;
 using web.Managers.Courses;
 using web.Managers.Courses.Interfaces;
 using web.Repositories.CourseImports;
@@ -120,6 +122,7 @@ builder.Services.AddScoped<ICourseImportRepository, CourseImportRepository>();
 // Managers
 builder.Services.AddScoped<ICourseManager, CourseManager>();
 builder.Services.AddScoped<ICourseMaterialManager, CourseMaterialManager>();
+builder.Services.AddScoped<ICourseSlideManager, CourseSlideManager>();
 
 // Eksterne services
 

@@ -1,9 +1,11 @@
 @using System.Globalization
+@using web.Infrastructure.Slides
 @model web.ViewModels.Courses.DetailsCoursesViewModel
 @{
     ViewData["Title"] = Model.Title;
     ViewData["MainClass"] = "viewer-wrap";
     var count = Model.Slides.Count;
+    var isAdmin = User.IsInRole(UserClaimTypes.AdminRole);
 }
 @section Styles {
     <link rel="stylesheet" href="~/css/deck.css" asp-append-version="true" />
@@ -15,7 +17,7 @@
     <a class="button" asp-controller="Home" asp-action="Index"><span aria-hidden="true">←</span> Oversigt</a>
     <div class="viewer-title">
         <h1 id="courseTitle">@Model.Title</h1>
-        <p>@Model.Category · @Model.DurationMinutes min. · @count @(count == 1 ? "slide" : "slides")</p>
+        <p>@Model.Category · <span id="courseDuration">@Model.DurationMinutes</span> min. · <span id="courseCount">@count @(count == 1 ? "slide" : "slides")</span></p>
     </div>
     <button id="openMaterials" class="needs-js" type="button">Materialer</button>
     <button id="start" class="primary needs-js" type="button"><span aria-hidden="true">▶</span> Start præsentation</button>
@@ -24,7 +26,7 @@
 
 <div class="viewer-grid needs-js">
     <aside class="sidebar" aria-label="Slides">
-        <div class="sidebar-head"><strong>Slides</strong><span>@count</span></div>
+        <div class="sidebar-head"><strong>Slides</strong><span id="slideCount">@count</span></div>
         <div id="thumbs" class="thumb-list"></div>
     </aside>
     <section class="preview-panel" aria-label="Aktuelt slide">
@@ -38,7 +40,39 @@
             </div>
             <button id="full" type="button" title="Vis slides i fuld skærm fra det aktuelle slide">Fuld skærm <span aria-hidden="true">⛶</span></button>
         </div>
-        <div id="notes" class="notes"><h2>Undervisernoter</h2><div id="notesText" class="notes-text"></div></div>
+        <div class="slide-time">
+            @if (isAdmin)
+            {
+                <label for="minutes">Tid på slidet</label>
+                <input id="minutes" type="number" min="0" max="@CourseFormat.MaxSlideMinutes" step="any" inputmode="decimal" />
+                <span>min.</span>
+                <span class="slide-time-sum">Alle slides: <strong id="minutesSum"></strong> min. af kursets</span>
+                <input id="duration" type="number" min="0" max="@CourseFormat.MaxDurationMinutes" step="1" inputmode="numeric" aria-label="Kursets varighed i minutter" />
+                <span>min.</span>
+                <span id="timeStatus" class="save-status" role="status"></span>
+            }
+            else
+            {
+                <span>Tid på slidet: <strong id="minutesText"></strong></span>
+            }
+        </div>
+        <div id="notes" class="notes">
+            <div class="notes-head">
+                <h2>Undervisernoter</h2>
+                @if (isAdmin)
+                {
+                    <button id="notesEdit" class="small" type="button">Rediger</button>
+                    <button id="notesSave" class="small primary" type="button" hidden>Gem</button>
+                    <button id="notesCancel" class="small" type="button" hidden>Annullér</button>
+                }
+            </div>
+            <p id="notesStatus" class="status error hidden" role="alert"></p>
+            <div id="notesText" class="notes-text"></div>
+            @if (isAdmin)
+            {
+                <textarea id="notesInput" class="notes-input" maxlength="@CourseFormat.MaxNotesLength" aria-label="Noter til slidet" hidden></textarea>
+            }
+        </div>
     </section>
 </div>
 
@@ -57,10 +91,10 @@
 <partial name="_MaterialsPartial" model="Model.Slug" />
 
 @* Alle slides følger med siden. Billeder hentes først, når et slide bliver tegnet. *@
-<div id="slides" data-duration="@Model.DurationMinutes" hidden>
+<div id="slides" data-duration="@Model.DurationMinutes" data-version="@Model.SlidesVersion" data-change="@(isAdmin ? Url.Action("SaveNotes", "CourseSlides", new { id = Model.Slug }) : null)" hidden>
     @foreach (var slide in Model.Slides)
     {
-        <div data-title="@slide.Title" data-minutes="@slide.PlannedMinutes?.ToString(CultureInfo.InvariantCulture)">
+        <div data-id="@slide.Id" data-title="@slide.Title" data-minutes="@slide.PlannedMinutes?.ToString(CultureInfo.InvariantCulture)">
             <template>@Html.Raw(slide.Html)</template>
             <template><partial name="_NotesPartial" model="slide.Notes" /></template>
         </div>

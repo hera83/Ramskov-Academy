@@ -38,6 +38,7 @@ public static class CourseMapper
 
     public static readonly Expression<Func<CourseSlide, CourseSlideDto>> ToSlideDtoExpression = x => new CourseSlideDto
     {
+        Id = x.Id,
         Number = x.Number,
         FilePath = x.FilePath,
         Title = x.Title,
@@ -79,16 +80,22 @@ public static class CourseMapper
         entity.Folders = [];
     }
 
-    public static CourseSlide ToEntity(this CourseSlideDto dto, Guid courseId) => new()
+    public static CourseSlide ToEntity(this CourseSlideDto dto, Guid courseId)
     {
-        CourseId = courseId,
-        Number = dto.Number,
-        FilePath = dto.FilePath,
-        Title = dto.Title,
-        Html = dto.Html,
-        Notes = dto.Notes,
-        Minutes = dto.Minutes
-    };
+        var entity = new CourseSlide { CourseId = courseId };
+        dto.ApplyTo(entity);
+        return entity;
+    }
+
+    public static void ApplyTo(this CourseSlideDto dto, CourseSlide entity)
+    {
+        entity.Number = dto.Number;
+        entity.FilePath = dto.FilePath;
+        entity.Title = dto.Title;
+        entity.Html = dto.Html;
+        entity.Notes = dto.Notes;
+        entity.Minutes = dto.Minutes;
+    }
 
     public static CourseFile ToEntity(this SaveCourseFileDto dto, Guid courseId, string relativePath, long sizeBytes)
     {

@@ -26,6 +26,7 @@ const titleOf = path => sections.find(x => x.root === path)?.title ?? nameOf(pat
 let data = { folders: [], files: [] };
 let dragged = null;
 let busy = false;
+let changed = false;
 
 function say(text, kind = '') {
   const status = $('materialsStatus');
@@ -58,6 +59,7 @@ function sorted(section) {
 }
 
 function update(materials) {
+  changed ||= data.files.length > 0 && JSON.stringify(data) !== JSON.stringify(materials);
   data = materials;
   for (const section of sections) {
     while (section.folder !== section.root && !data.folders.includes(section.folder)) section.folder = parentOf(section.folder);
@@ -463,6 +465,9 @@ function open() {
 $('openMaterials').addEventListener('click', open);
 dialog.querySelector('[data-close]').addEventListener('click', () => dialog.close());
 dialog.addEventListener('close', () => {
+  // Når en fil bliver flyttet, kan noter og slides have fået nye henvisninger.
+  if (changed) document.dispatchEvent(new Event('course-changed'));
+  changed = false;
   if (location.hash === '#materialer') history.replaceState(null, '', location.pathname + location.search);
 });
 // En fil, der rammer ved siden af, må ikke få browseren til at forlade siden.
