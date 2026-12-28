@@ -1,0 +1,15 @@
+using web.Data.Models;
+
+namespace web.Repositories.Courses.Dtos;
+
+public class CourseFileDto
+{
+    public Guid Id { get; set; }
+    public string CoursePath { get; set; } = string.Empty;
+    public CourseFileKind Kind { get; set; }
+    public string OriginalFileName { get; set; } = string.Empty;
+    public string RelativePath { get; set; } = string.Empty;
+    public string ContentType { get; set; } = string.Empty;
+    public long SizeBytes { get; set; }
+    public DateTime CreatedAt { get; set; }
+}

@@ -6,6 +6,9 @@ namespace web.Data;
 public class WebDbContext(DbContextOptions<WebDbContext> options) : DbContext(options)
 {
     public DbSet<User> Users => Set<User>();
+    public DbSet<Course> Courses => Set<Course>();
+    public DbSet<CourseSlide> CourseSlides => Set<CourseSlide>();
+    public DbSet<CourseFile> CourseFiles => Set<CourseFile>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

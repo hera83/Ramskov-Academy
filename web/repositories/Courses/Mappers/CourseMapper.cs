@@ -1,0 +1,88 @@
+using System.Linq.Expressions;
+using web.Data.Models;
+using web.Infrastructure.Slides;
+using web.Repositories.Courses.Dtos;
+
+namespace web.Repositories.Courses.Mappers;
+
+public static class CourseMapper
+{
+    public static readonly Expression<Func<Course, CourseListItemDto>> ToListItemExpression = x => new CourseListItemDto
+    {
+        Id = x.Id,
+        Slug = x.Slug,
+        Title = x.Title,
+        Description = x.Description,
+        Category = x.Category,
+        DurationMinutes = x.DurationMinutes,
+        CoverFileId = x.Files.Where(f => f.CoursePath == x.CoverPath).Select(f => (Guid?)f.Id).FirstOrDefault(),
+        SlideCount = x.Slides.Count,
+        SizeBytes = x.Files.Sum(f => f.SizeBytes),
+        UpdatedAt = x.UpdatedAt
+    };
+
+    public static readonly Expression<Func<CourseFile, CourseFileDto>> ToFileDtoExpression = x => new CourseFileDto
+    {
+        Id = x.Id,
+        CoursePath = x.CoursePath,
+        Kind = x.Kind,
+        OriginalFileName = x.OriginalFileName,
+        RelativePath = x.RelativePath,
+        ContentType = x.ContentType,
+        SizeBytes = x.SizeBytes,
+        CreatedAt = x.CreatedAt
+    };
+
+    public static readonly Expression<Func<CourseSlide, CourseSlideDto>> ToSlideDtoExpression = x => new CourseSlideDto
+    {
+        Number = x.Number,
+        FilePath = x.FilePath,
+        Title = x.Title,
+        Html = x.Html,
+        Notes = x.Notes
+    };
+
+    public static CourseDto ToDto(this Course entity, List<CourseSlideDto> slides, List<CourseFileDto> files) => new()
+    {
+        Id = entity.Id,
+        Slug = entity.Slug,
+        Title = entity.Title,
+        Description = entity.Description,
+        Category = entity.Category,
+        DurationMinutes = entity.DurationMinutes,
+        CoverPath = entity.CoverPath,
+        Slides = slides,
+        Files = files
+    };
+
+    /// <summary>Kursets egne felter. Slug ændres aldrig på et kursus, der findes.</summary>
+    public static void ApplyTo(this SaveCourseDto dto, Course entity)
+    {
+        entity.Title = dto.Title;
+        entity.Description = dto.Description;
+        entity.Category = dto.Category;
+        entity.DurationMinutes = dto.DurationMinutes;
+        entity.CoverPath = dto.CoverPath;
+    }
+
+    public static CourseSlide ToEntity(this CourseSlideDto dto, Guid courseId) => new()
+    {
+        CourseId = courseId,
+        Number = dto.Number,
+        FilePath = dto.FilePath,
+        Title = dto.Title,
+        Html = dto.Html,
+        Notes = dto.Notes
+    };
+
+    public static CourseFile ToFileEntity(string coursePath, Guid courseId, string relativePath, long sizeBytes) => new()
+    {
+        CourseId = courseId,
+        CoursePath = coursePath,
+        Kind = CourseFormat.KindOf(coursePath) ?? throw new ArgumentException($"Stien {coursePath} hører ikke til i et kursus.", nameof(coursePath)),
+        OriginalFileName = coursePath[(coursePath.LastIndexOf('/') + 1)..],
+        RelativePath = relativePath,
+        ContentType = CourseFormat.ContentType(coursePath),
+        SizeBytes = sizeBytes
+    };
+}

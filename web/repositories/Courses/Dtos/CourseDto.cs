@@ -1,0 +1,14 @@
+namespace web.Repositories.Courses.Dtos;
+
+public class CourseDto
+{
+    public Guid Id { get; set; }
+    public string Slug { get; set; } = string.Empty;
+    public string Title { get; set; } = string.Empty;
+    public string Description { get; set; } = string.Empty;
+    public string Category { get; set; } = string.Empty;
+    public int DurationMinutes { get; set; }
+    public string? CoverPath { get; set; }
+    public List<CourseSlideDto> Slides { get; set; } = [];
+    public List<CourseFileDto> Files { get; set; } = [];
+}

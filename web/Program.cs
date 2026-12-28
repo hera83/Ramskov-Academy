@@ -14,6 +14,8 @@ using web.Infrastructure.Authentication;
 using web.Infrastructure.ErrorHandling;
 using web.Infrastructure.Logging;
 using web.Infrastructure.Security;
+using web.Repositories.Courses;
+using web.Repositories.Courses.Interfaces;
 using web.Repositories.Logs;
 using web.Repositories.Logs.Interfaces;
 using web.Repositories.Users;
@@ -98,6 +100,7 @@ builder.Services.AddAuthorization(options =>
 // Repositories
 builder.Services.AddScoped<ILogRepository, LogRepository>();
 builder.Services.AddScoped<IUserRepository, UserRepository>();
+builder.Services.AddScoped<ICourseRepository, CourseRepository>();
 
 // Managers
 
