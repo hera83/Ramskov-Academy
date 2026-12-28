@@ -1,12 +1,67 @@
+@using System.Globalization
 @model web.ViewModels.Courses.DetailsCoursesViewModel
 @{
     ViewData["Title"] = Model.Title;
+    ViewData["MainClass"] = "viewer-wrap";
+    var count = Model.Slides.Count;
 }
+@section Styles {
+    <link rel="stylesheet" href="~/css/deck.css" asp-append-version="true" />
+}
+
 <div class="viewer-head">
     <a class="button" asp-controller="Home" asp-action="Index"><span aria-hidden="true">←</span> Oversigt</a>
     <div class="viewer-title">
-        <h1>@Model.Title</h1>
-        <p>@Model.Category · @Model.DurationMinutes min. · @Model.SlideCount slides</p>
+        <h1 id="courseTitle">@Model.Title</h1>
+        <p>@Model.Category · @Model.DurationMinutes min. · @count @(count == 1 ? "slide" : "slides")</p>
+    </div>
+    <a class="button" href="#materialer">Materialer</a>
+</div>
+<noscript><p class="status warn">Slides og noter kræver, at JavaScript er slået til i browseren.</p></noscript>
+
+<div class="viewer-grid needs-js">
+    <aside class="sidebar" aria-label="Slides">
+        <div class="sidebar-head"><strong>Slides</strong><span>@count</span></div>
+        <div id="thumbs" class="thumb-list"></div>
+    </aside>
+    <section class="preview-panel" aria-label="Aktuelt slide">
+        <div id="preview" class="slide-frame"></div>
+        <div class="slide-controls">
+            <button id="toggleNotes" class="notes-toggle" type="button" aria-expanded="true" aria-controls="notes">Skjul noter</button>
+            <div class="move">
+                <button id="prev" type="button" aria-label="Forrige slide">←</button>
+                <span id="position" class="position" aria-live="polite"></span>
+                <button id="next" type="button" aria-label="Næste slide">→</button>
+            </div>
+            <button id="full" type="button" title="Vis slides i fuld skærm fra det aktuelle slide">Fuld skærm <span aria-hidden="true">⛶</span></button>
+        </div>
+        <div id="notes" class="notes"><h2>Undervisernoter</h2><div id="notesText" class="notes-text"></div></div>
+    </section>
+</div>
+
+<partial name="_MaterialsPartial" model="Model.Materials" />
+
+<div id="presentation" class="presentation" tabindex="-1" aria-label="Præsentation" hidden>
+    <div id="presentSlide" class="slide-frame"></div>
+    <div id="presentToolbar" class="present-toolbar">
+        <button id="presentPrev" type="button" aria-label="Forrige slide">←</button>
+        <span id="presentPosition"></span>
+        <button id="presentNext" type="button" aria-label="Næste slide">→</button>
+        <button id="presentEnd" type="button">Afslut (Esc)</button>
     </div>
 </div>
-<p>@Model.Description</p>
+
+@* Alle slides følger med siden. Billeder hentes først, når et slide bliver tegnet. *@
+<div id="slides" hidden>
+    @foreach (var slide in Model.Slides)
+    {
+        <div data-title="@slide.Title" data-minutes="@slide.PlannedMinutes?.ToString(CultureInfo.InvariantCulture)">
+            <template>@Html.Raw(slide.Html)</template>
+            <template><partial name="_NotesPartial" model="slide.Notes" /></template>
+        </div>
+    }
+</div>
+
+@section Scripts {
+    <script type="module" src="~/js/viewer.js" asp-append-version="true"></script>
+}

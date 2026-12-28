@@ -1,0 +1,59 @@
+/* Slides. Reglerne er de samme som i den gamle app, så alle kurser ser ud, som de blev lavet.
+   Lærredet er 1280 x 720 og skaleres som helhed af js/deck.js. Klasserne står i documents/undervisnings-instructions.md. */
+:root {
+  --deck-bg: light-dark(#fff, #142232);
+  --deck-ink: light-dark(#17283d, #edf5ff);
+  --deck-muted: light-dark(#51677d, #a8bdd5);
+  --deck-card: light-dark(#edf3f9, #22384e);
+  --deck-accent: light-dark(#245b96, #8dc4fa);
+}
+.slide-frame { position: relative; aspect-ratio: 16/9; width: 100%; background: var(--deck-bg); overflow: hidden; border: 1px solid var(--line); border-radius: 9px; box-shadow: var(--shadow); }
+.slide-frame.mini { border-radius: 4px; box-shadow: none; pointer-events: none; }
+.deck { position: absolute; left: 0; top: 0; width: 1280px; height: 720px; transform-origin: top left; background: var(--deck-bg); color: var(--deck-ink); font-size: 30px; line-height: 1.35; overflow: hidden; display: flex; flex-direction: column; padding: 50px 68px 45px; isolation: isolate; }
+.deck-header { font-size: 19px; font-weight: 600; color: var(--deck-muted); padding-bottom: 18px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.deck-main { flex: 1; min-height: 0; overflow: hidden; }
+.deck-fit { width: 100%; height: 100%; transform-origin: top left; }
+.deck-footer { display: flex; justify-content: space-between; align-items: center; font-size: 17px; color: var(--deck-muted); opacity: .75; padding-top: 13px; }
+.deck h1, .deck h2, .deck h3, .deck p, .deck ul, .deck ol, .deck figure { margin: 0 0 23px; }
+.deck h1 { font-size: 54px; line-height: 1.12; letter-spacing: -1.6px; }
+.deck h2 { font-size: 40px; line-height: 1.2; letter-spacing: -.7px; }
+.deck h3 { font-size: 32px; line-height: 1.25; }
+.deck p, .deck li { font-size: 30px; line-height: 1.4; }
+.deck ul, .deck ol { padding-left: 42px; }
+.deck li { margin: 0 0 13px; }
+.deck strong { font-weight: 750; }
+.deck em { color: var(--deck-accent); }
+.deck img, .deck video { display: block; max-width: 100%; max-height: 430px; object-fit: contain; border-radius: 12px; }
+.deck figcaption, .deck small { font-size: 20px; color: var(--deck-muted); }
+.deck pre { white-space: pre-wrap; overflow-wrap: anywhere; background: #102338; color: #e5edf8; border-radius: 12px; padding: 23px; font: 22px/1.45 ui-monospace,SFMono-Regular,Consolas,monospace; margin: 0 0 20px; }
+.deck code { font: 0.9em ui-monospace,SFMono-Regular,Consolas,monospace; }
+.deck pre code { font-size: inherit; }
+.deck table { border-collapse: collapse; width: 100%; font-size: 25px; }
+.deck th, .deck td { padding: 14px 18px; text-align: left; border-bottom: 1px solid var(--line); }
+.deck th { background: var(--deck-card); font-weight: 750; }
+.deck blockquote { margin: 0; padding: 24px 30px; background: var(--deck-card); border-left: 6px solid var(--deck-accent); border-radius: 8px; }
+.deck .title-slide { height: 100%; display: flex; flex-direction: column; justify-content: center; }
+.deck-fit:has(>.title-slide:not(:only-child)) { display: flex; flex-direction: column; }
+.deck-fit>.title-slide:not(:only-child) { flex: 1 0 auto; height: auto; }
+.deck .title-slide h1 { font-size: 77px; line-height: 1.05; max-width: 1080px; }
+.deck .subtitle { font-size: 34px; color: var(--deck-muted); max-width: 1000px; }
+.deck .eyebrow { font-size: 20px; text-transform: uppercase; letter-spacing: 2px; color: var(--deck-accent); font-weight: 750; margin: 0 0 20px; }
+.deck .accent-line { height: 5px; background: var(--deck-accent); width: 84px; border-radius: 4px; margin: 8px 0 25px; }
+.deck .columns { display: grid; grid-template-columns: 1fr 1fr; gap: 34px; align-items: start; }
+.deck .columns.wide-left { grid-template-columns: 1.35fr 1fr; }
+.deck .three-columns { display: grid; grid-template-columns: repeat(3,1fr); gap: 22px; }
+.deck .panel { background: var(--deck-card); padding: 26px; border-radius: 15px; min-width: 0; }
+.deck .panel p { font-size: 25px; margin-bottom: 10px; }
+.deck .panel h3 { color: var(--deck-accent); margin-bottom: 13px; }
+.deck .callout { background: var(--deck-card); border-left: 6px solid var(--deck-accent); padding: 20px 26px; border-radius: 8px; margin: 18px 0; font-size: 27px; }
+.deck .flow { display: flex; align-items: center; gap: 20px; justify-content: center; margin: 45px 0; }
+.deck .flow .panel { flex: 1; text-align: center; }
+.deck .arrow { font-size: 46px; color: var(--deck-accent); font-weight: 650; }
+.deck .big-number { font-size: 65px; font-weight: 750; color: var(--deck-accent); line-height: 1.1; }
+.deck .muted { color: var(--deck-muted); }
+.deck .compact p, .deck .compact li { font-size: 25px; }
+.deck .center { text-align: center; }
+.deck .center img { margin: auto; }
+.deck .stack>*:last-child, .deck .panel>*:last-child { margin-bottom: 0; }
+.deck .highlight { color: var(--deck-accent); }
+.deck .asset-missing { font-size: 20px; color: var(--deck-muted); background: var(--deck-card); padding: 14px; border-radius: 8px; }

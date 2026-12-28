@@ -1,0 +1,5 @@
+@model web.ViewModels.Courses.CourseFileViewModel
+<li>
+    <a asp-action="Download" asp-route-id="@Model.Id">@Model.FileName</a>
+    <span class="file-info">@Model.Label, @Model.Size</span>
+</li>

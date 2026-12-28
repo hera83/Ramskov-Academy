@@ -57,7 +57,7 @@ public static class CoursePackageWriter
         await WriteEntryAsync(archive, path, source, cancellationToken);
     }
 
-    private static async Task WriteEntryAsync(ZipArchive archive, string path, Stream source, CancellationToken cancellationToken)
+    public static async Task WriteEntryAsync(ZipArchive archive, string path, Stream source, CancellationToken cancellationToken)
     {
         // Billeder, video og Office-filer er allerede pakket. At pakke dem igen tager tid uden at spare plads.
         var level = CourseFormat.IsMedia(path) || Path.GetExtension(path).ToLowerInvariant() is ".docx" or ".xlsx" or ".pptx" or ".zip"

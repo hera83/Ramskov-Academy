@@ -1,0 +1,35 @@
+@model web.ViewModels.Courses.CourseMaterialsViewModel
+<section id="materialer" class="materials" aria-labelledby="materialsTitle">
+    <h2 id="materialsTitle">Materialer</h2>
+    <div class="material-groups">
+        <div class="box wide">
+            <h3>Til kursisterne</h3>
+            <ul class="files">
+                @foreach (var file in Model.StudentFiles) { <partial name="_FilePartial" model="file" /> }
+                @foreach (var folder in Model.ExerciseFolders)
+                {
+                    <li>
+                        <a asp-action="DownloadFolder" asp-route-id="@Model.Slug" asp-route-folder="@folder.Name">@folder.Name</a>
+                        <span class="file-info">Arbejdsfiler, ZIP med @folder.Files.Count @(folder.Files.Count == 1 ? "fil" : "filer"), @folder.Size</span>
+                        <details>
+                            <summary>Vis filerne</summary>
+                            <ul class="files">@foreach (var file in folder.Files) { <partial name="_FilePartial" model="file" /> }</ul>
+                        </details>
+                    </li>
+                }
+            </ul>
+        </div>
+        <div class="box wide">
+            <h3>Til underviseren</h3>
+            <p class="hint">Instruktørguiden har løsningsforslag og skal ikke deles ud.</p>
+            <ul class="files">@foreach (var file in Model.InstructorFiles) { <partial name="_FilePartial" model="file" /> }</ul>
+        </div>
+        @if (Model.OtherFiles.Count > 0)
+        {
+            <div class="box wide">
+                <h3>Andre dokumenter</h3>
+                <ul class="files">@foreach (var file in Model.OtherFiles) { <partial name="_FilePartial" model="file" /> }</ul>
+            </div>
+        }
+    </div>
+</section>

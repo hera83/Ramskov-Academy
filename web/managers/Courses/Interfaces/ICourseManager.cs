@@ -11,6 +11,7 @@ public interface ICourseManager
     Task<int> ImportAllNewAsync(Guid? userId, CancellationToken cancellationToken = default);
     Task<bool> DiscardAsync(Guid importId, CancellationToken cancellationToken = default);
     Task<CourseDownloadDto?> DownloadAsync(IReadOnlyCollection<string>? slugs, CancellationToken cancellationToken = default);
+    Task<CourseDownloadDto?> DownloadFolderAsync(string slug, string folder, CancellationToken cancellationToken = default);
     Task<bool> DeleteAsync(string slug, Guid? userId, CancellationToken cancellationToken = default);
     Task CleanupAsync(CancellationToken cancellationToken = default);
 }

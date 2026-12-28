@@ -15,6 +15,7 @@
 | `ImportAllNewAsync(userId)` | Importerer alle ventende uden fejl, som ikke findes. Returnerer antallet. |
 | `DiscardAsync(importId)` | Kasserer en ventende upload. |
 | `DownloadAsync(slugs)` | ZIP med de valgte kurser, eller alle ved `null`. `null`, hvis der ikke er nogen. |
+| `DownloadFolderAsync(slug, folder)` | ZIP med en øvelsesmappe og alle dens undermapper. `null`, hvis den ikke findes. |
 | `DeleteAsync(slug, userId)` | Sletter et kursus. |
 | `CleanupAsync()` | Fjerner uploads over 24 timer og filer uden række. |
 

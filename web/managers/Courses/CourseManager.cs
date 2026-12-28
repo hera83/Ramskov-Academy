@@ -1,4 +1,5 @@
 using System.IO.Compression;
+using web.Infrastructure.Slides;
 using web.Managers.Courses.Dtos;
 using web.Managers.Courses.Interfaces;
 using web.Repositories.CourseImports.Dtos;
@@ -115,12 +116,10 @@ public class CourseManager(
             return null;
         }
 
-        // En midlertidig fil: så får browseren størrelsen, og en fejl ses, før downloaden begynder.
-        var content = new FileStream(Path.Combine(Path.GetTempPath(), $"academy-{Guid.NewGuid():N}.zip"), FileMode.CreateNew, FileAccess.ReadWrite,
-            FileShare.None, 81920, FileOptions.Asynchronous | FileOptions.DeleteOnClose);
-        try
+        return new CourseDownloadDto
         {
-            await using (var archive = await ZipArchive.CreateAsync(content, ZipArchiveMode.Create, leaveOpen: true, entryNameEncoding: null, cancellationToken))
+            FileName = selected.Count == 1 ? $"{selected[0]}.zip" : $"academy-kurser-{DateTime.Now:yyyy-MM-dd}.zip",
+            Content = await CreateZipAsync(async archive =>
             {
                 foreach (var slug in selected)
                 {
@@ -129,21 +128,48 @@ public class CourseManager(
                         await CoursePackageWriter.WriteAsync(archive, ToSaveCourse(course), cancellationToken);
                     }
                 }
+            }, cancellationToken)
+        };
+    }
+
+    public async Task<CourseDownloadDto?> DownloadFolderAsync(string slug, string folder, CancellationToken cancellationToken = default)
+    {
+        var course = await courseRepository.GetBySlugAsync(slug, cancellationToken);
+        var files = course?.Files.Where(x => CourseFormat.ExerciseFolderOf(x.CoursePath) == CourseFormat.ExerciseFolder + folder).ToList() ?? [];
+        return files.Count == 0 ? null : new CourseDownloadDto
+        {
+            FileName = $"{folder}.zip",
+            Content = await CreateZipAsync(async archive =>
+            {
+                foreach (var file in files)
+                {
+                    await using var source = courseRepository.OpenRead(file);
+                    await CoursePackageWriter.WriteEntryAsync(archive, file.CoursePath[CourseFormat.ExerciseFolder.Length..], source, cancellationToken);
+                }
+            }, cancellationToken)
+        };
+    }
+
+    private static async Task<Stream> CreateZipAsync(Func<ZipArchive, Task> write, CancellationToken cancellationToken)
+    {
+        // En midlertidig fil: så får browseren størrelsen, og en fejl ses, før downloaden begynder.
+        var content = new FileStream(Path.Combine(Path.GetTempPath(), $"academy-{Guid.NewGuid():N}.zip"), FileMode.CreateNew, FileAccess.ReadWrite,
+            FileShare.None, 81920, FileOptions.Asynchronous | FileOptions.DeleteOnClose);
+        try
+        {
+            await using (var archive = await ZipArchive.CreateAsync(content, ZipArchiveMode.Create, leaveOpen: true, entryNameEncoding: null, cancellationToken))
+            {
+                await write(archive);
             }
 
             content.Position = 0;
+            return content;
         }
         catch
         {
             await content.DisposeAsync();
             throw;
         }
-
-        return new CourseDownloadDto
-        {
-            FileName = selected.Count == 1 ? $"{selected[0]}.zip" : $"academy-kurser-{DateTime.Now:yyyy-MM-dd}.zip",
-            Content = content
-        };
     }
 
     public async Task<bool> DeleteAsync(string slug, Guid? userId, CancellationToken cancellationToken = default)
