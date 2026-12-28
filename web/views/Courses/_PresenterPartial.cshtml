@@ -1,0 +1,47 @@
+<div id="presenter" class="presenter" role="region" aria-label="Underviservisning" hidden>
+    <div class="p-top">
+        <div id="pSlideBox" class="p-clock"><span id="pSlideLabel"></span><strong id="pSlideTime"></strong><span id="pSlidePlan"></span></div>
+        <div id="pBalanceBox" class="p-clock"><span>Tidsbalance</span><strong id="pBalance"></strong><span id="pBalanceLabel"></span></div>
+        <dl class="p-facts">
+            <dt>Klokken</dt><dd id="pNow"></dd>
+            <dt>Forventet slut</dt><dd id="pFinish"></dd>
+            <dt>Brugt</dt><dd id="pElapsed"></dd>
+            <dt>Pause</dt><dd id="pBreak"></dd>
+        </dl>
+        <div class="p-actions">
+            <button id="pRun" class="primary" type="button"></button>
+            <button id="pReset" type="button">Nulstil tid</button>
+            <button id="pWindow" type="button"></button>
+            <button id="pStop" type="button">Afslut</button>
+        </div>
+        <p id="pBlocked" class="status error" role="alert" hidden>Browseren blokerede slidevinduet. Tillad pop op-vinduer for Academy, og klik på <strong>Åbn slidevindue</strong>.</p>
+    </div>
+    <div class="p-body">
+        <div class="p-slides">
+            <div class="p-label"><strong>Vises nu</strong><span id="pCount"></span></div>
+            <div id="pCurrent" class="slide-frame"></div>
+            <div class="p-move">
+                <button id="pBack" type="button">← Forrige</button>
+                <button id="pForward" class="primary" type="button">Næste →</button>
+            </div>
+            <div class="p-label"><strong>Næste slide</strong><span id="pNextTitle"></span></div>
+            <div id="pUpcoming" class="slide-frame"></div>
+            <div id="pLast" class="p-end" hidden>Dette er det sidste slide</div>
+            <p id="pReady" class="p-ready" role="status"></p>
+        </div>
+        <section class="p-notes" aria-label="Undervisernoter">
+            <div class="p-label">
+                <strong id="pTitle"></strong>
+                <span>
+                    <button id="pSmaller" type="button" aria-label="Mindre notetekst">A−</button>
+                    <button id="pLarger" type="button" aria-label="Større notetekst">A+</button>
+                </span>
+            </div>
+            <div id="pNotes" class="p-text" tabindex="-1"></div>
+        </section>
+        <section class="p-times" aria-label="Tid pr. slide">
+            <div class="p-label"><strong>Tid pr. slide</strong><span>plan / balance</span></div>
+            <ol id="pTimes" class="p-list"></ol>
+        </section>
+    </div>
+</div>

@@ -90,3 +90,16 @@ export function renderSlide(frame, course, index, mini = false) {
   scale(frame);
   fitSlide(main);
 }
+
+/** Noten til et slide med klikbare links. */
+export function notes(slide) {
+  return slide.notes.textContent.trim() ? document.importNode(slide.notes, true) : 'Ingen noter til dette slide.';
+}
+
+/** Ruller kun beholderen og aldrig selve siden. */
+export function keepVisible(scroller, item) {
+  const box = scroller.getBoundingClientRect();
+  const r = item.getBoundingClientRect();
+  scroller.scrollTop += r.top < box.top ? r.top - box.top : Math.max(0, r.bottom - box.bottom);
+  scroller.scrollLeft += r.left < box.left ? r.left - box.left : Math.max(0, r.right - box.right);
+}

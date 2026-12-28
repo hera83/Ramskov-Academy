@@ -232,7 +232,7 @@ table { border-collapse: collapse; width: 100%; }
   .sidebar { max-height: none; order: 2; }
   .thumb-list { flex-direction: row; overflow-x: auto; }
   .thumb { width: 125px; flex: 0 0 125px; }
-  :is(.viewer-head .button, .slide-controls button) { font-size: 12px; padding: 8px; }
+  :is(.viewer-head .button, .viewer-head button, .slide-controls button) { font-size: 12px; padding: 8px; }
   .present-toolbar { max-width: 96vw; gap: 4px; }
   .present-toolbar button { padding: 7px 9px; }
   .footer { margin-top: 30px; }

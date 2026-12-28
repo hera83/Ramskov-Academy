@@ -7,6 +7,7 @@
 }
 @section Styles {
     <link rel="stylesheet" href="~/css/deck.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/presenter.css" asp-append-version="true" />
 }
 
 <div class="viewer-head">
@@ -16,6 +17,7 @@
         <p>@Model.Category · @Model.DurationMinutes min. · @count @(count == 1 ? "slide" : "slides")</p>
     </div>
     <a class="button" href="#materialer">Materialer</a>
+    <button id="start" class="primary needs-js" type="button"><span aria-hidden="true">▶</span> Start præsentation</button>
 </div>
 <noscript><p class="status warn">Slides og noter kræver, at JavaScript er slået til i browseren.</p></noscript>
 
@@ -51,8 +53,10 @@
     </div>
 </div>
 
+<partial name="_PresenterPartial" />
+
 @* Alle slides følger med siden. Billeder hentes først, når et slide bliver tegnet. *@
-<div id="slides" hidden>
+<div id="slides" data-duration="@Model.DurationMinutes" hidden>
     @foreach (var slide in Model.Slides)
     {
         <div data-title="@slide.Title" data-minutes="@slide.PlannedMinutes?.ToString(CultureInfo.InvariantCulture)">

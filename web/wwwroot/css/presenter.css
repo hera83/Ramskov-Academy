@@ -1,0 +1,59 @@
+/* Underviservisningen (skærm 1) og slidevinduet (skærm 2) */
+.presenter { position: fixed; inset: 0; z-index: 15; background: var(--bg); display: grid; grid-template-rows: auto minmax(0, 1fr); gap: 14px; padding: 14px 18px; }
+.p-top { display: flex; gap: 12px; align-items: stretch; flex-wrap: wrap; }
+.p-top .status { flex-basis: 100%; margin: 0; }
+.p-clock { background: var(--surface); border: 1px solid var(--line); border-left: 6px solid var(--line); border-radius: 11px; padding: 9px 18px; min-width: 190px; }
+.p-clock span { display: block; font-size: 13px; color: var(--muted); }
+.p-clock strong { display: block; font-size: 44px; line-height: 1.1; font-variant-numeric: tabular-nums; letter-spacing: -1px; }
+.p-clock.good { border-left-color: var(--good); }
+.p-clock.good strong { color: var(--good); }
+.p-clock.warn { border-left-color: var(--warn); }
+.p-clock.warn strong { color: var(--warn); }
+.p-clock.bad { border-left-color: var(--bad); }
+.p-clock.bad strong { color: var(--bad); }
+.p-facts { display: grid; grid-template-columns: auto auto; gap: 2px 14px; align-content: center; font-size: 14px; margin: 0; }
+.p-facts dt { color: var(--muted); }
+.p-facts dd { margin: 0; font-weight: 650; font-variant-numeric: tabular-nums; }
+.p-actions { margin-left: auto; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.p-body { display: grid; grid-template-columns: min(33vw, calc((100vh - 270px) * .88)) minmax(0, 1fr) 290px; gap: 16px; min-height: 0; }
+.p-slides, .p-notes, .p-times { min-height: 0; display: flex; flex-direction: column; }
+.p-slides { gap: 7px; overflow: auto; }
+.p-slides .slide-frame { flex: none; }
+.p-label { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); min-height: 20px; }
+.p-label strong { color: var(--ink); }
+.p-label > span { flex: none; max-width: 65%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.p-move { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.p-move button { flex: 1; }
+.p-end { border: 1px dashed var(--line); border-radius: 9px; padding: 24px; text-align: center; color: var(--muted); }
+.p-ready { margin: 0; font-size: 13px; color: var(--muted); }
+.p-ready.bad { color: var(--bad); }
+.p-notes, .p-times { background: var(--surface); border: 1px solid var(--line); border-radius: 11px; padding: 13px 16px; }
+.p-notes .p-label button { padding: 3px 10px; font-size: 13px; }
+.p-text { white-space: pre-wrap; overflow: auto; margin: 9px 0 0; line-height: 1.5; flex: 1; overflow-wrap: anywhere; }
+.p-list { list-style: none; margin: 9px 0 0; padding: 0; overflow: auto; flex: 1; }
+.p-list button { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; gap: 7px; width: 100%; border: 0; background: transparent; padding: 6px 5px; font-size: 13px; font-weight: 500; text-align: left; font-variant-numeric: tabular-nums; }
+.p-list button:hover { background: var(--surface-alt); }
+.p-list button[aria-current=true] { background: var(--soft); font-weight: 700; }
+.p-list .t { overflow: hidden; text-overflow: ellipsis; }
+.p-list .good { color: var(--good); font-weight: 700; }
+.p-list .bad { color: var(--bad); font-weight: 700; }
+
+.audience-hint { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); background: #0e1c2bee; color: #fff; border: 1px solid #ffffff36; border-radius: 10px; padding: 9px 16px; font-size: 15px; z-index: 30; white-space: nowrap; cursor: pointer; }
+:root:fullscreen .audience-hint { display: none; }
+:root:fullscreen body { cursor: none; }
+@media (display-mode: fullscreen) { .audience-hint { display: none; } }
+
+@media (max-width: 1100px) {
+  .p-body { grid-template-columns: 33vw minmax(0, 1fr); }
+  .p-times { display: none; }
+  .p-clock { min-width: 150px; }
+  .p-clock strong { font-size: 34px; }
+}
+
+@media (max-width: 700px) {
+  .presenter { overflow: auto; grid-template-rows: auto auto; }
+  .p-body { grid-template-columns: minmax(0, 1fr); }
+  .p-body, .p-slides, .p-notes { min-height: auto; }
+  .p-slides, .p-text { overflow: visible; }
+  .p-actions { margin-left: 0; }
+}

@@ -1,9 +1,12 @@
 // Kursussiden: miniaturer, det aktuelle slide, noter, taster og fuld skærm på én skærm.
-import { el, renderSlide } from './deck.js';
+// Underviservisningen med to skærme ligger i presenter.js.
+import { el, keepVisible, notes, renderSlide } from './deck.js';
+import { createPresenter } from './presenter.js';
 
 const $ = id => document.getElementById(id);
 const course = {
   title: $('courseTitle').textContent,
+  duration: Number($('slides').dataset.duration),
   slides: [...$('slides').children].map(x => ({
     title: x.dataset.title,
     minutes: x.dataset.minutes ? Number(x.dataset.minutes) : null,
@@ -14,19 +17,6 @@ const course = {
 const count = course.slides.length;
 let index = 0;
 let presenting = false;
-
-/** Noten til et slide med klikbare links. */
-export function notes(slide) {
-  return slide.notes.textContent.trim() ? document.importNode(slide.notes, true) : 'Ingen noter til dette slide.';
-}
-
-/** Ruller kun beholderen og aldrig selve siden. */
-export function keepVisible(scroller, item) {
-  const box = scroller.getBoundingClientRect();
-  const r = item.getBoundingClientRect();
-  scroller.scrollTop += r.top < box.top ? r.top - box.top : Math.max(0, r.bottom - box.bottom);
-  scroller.scrollLeft += r.left < box.left ? r.left - box.left : Math.max(0, r.right - box.right);
-}
 
 const thumbs = course.slides.map((slide, i) => {
   const button = el('button', 'thumb');
@@ -57,6 +47,7 @@ function show(i) {
     keepVisible($('thumbs'), thumbs[i]);
     keepVisible($('thumbs').parentElement, thumbs[i]);
   }
+  presenter.show(i);
 }
 
 // Fuld skærm
@@ -94,6 +85,7 @@ function endPresentation() {
 function onKey(e) {
   const target = e.target;
   if (e.altKey || e.ctrlKey || e.metaKey || !$('themeMenu').hidden || target.matches('input, textarea, select, video')) return;
+  if (presenter.onKey(e)) return;
   const onControl = target.matches('button, summary');
   if (e.key === 'Escape') {
     if (presenting) { e.preventDefault(); endPresentation(); }
@@ -110,6 +102,8 @@ function onKey(e) {
   show(next);
 }
 
+const presenter = createPresenter(course, show, onKey);
+$('start').addEventListener('click', presenter.open);
 document.addEventListener('keydown', onKey);
 document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement) endPresentation(); });
 $('prev').addEventListener('click', () => show(index - 1));
