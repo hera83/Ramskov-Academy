@@ -1,14 +1,19 @@
 using System.Diagnostics;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using web.Repositories.Courses.Interfaces;
 using web.ViewModels.Home;
 
 namespace web.Controllers;
 
-public class HomeController : Controller
+public class HomeController(ICourseRepository courseRepository) : Controller
 {
     [HttpGet]
-    public IActionResult Index() => View();
+    public async Task<IActionResult> Index(CancellationToken cancellationToken)
+    {
+        var courses = await courseRepository.GetAllAsync(cancellationToken);
+        return View(courses.ToIndexHomeViewModel());
+    }
 
     [AllowAnonymous]
     [IgnoreAntiforgeryToken]

@@ -1,5 +1,7 @@
+@model web.ViewModels.Home.IndexHomeViewModel
 @{
     ViewData["Title"] = "Kursusoversigt";
+    var count = Model.Courses.Count;
 }
 <div class="intro">
     <div>
@@ -7,3 +9,60 @@
         <p>Undervisningsmaterialer og faglige præsentationer</p>
     </div>
 </div>
+
+@if (count == 0)
+{
+    <div class="empty">
+        <p>Der er ingen kurser endnu.</p>
+        @if (User.IsInRole(UserClaimTypes.AdminRole))
+        {
+            <a class="button primary" asp-controller="CourseAdmin" asp-action="Index">Upload kurser</a>
+        }
+    </div>
+}
+else
+{
+    <div class="toolbar needs-js">
+        <div class="search-wrap">
+            <span aria-hidden="true">⌕</span>
+            <input id="search" class="search" type="search" placeholder="Søg efter et kursus..." aria-label="Søg efter et kursus" autocomplete="off" />
+        </div>
+        <div id="filters" class="filters" role="group" aria-label="Kategorier">
+            <button class="filter" type="button" data-category="" aria-pressed="true">Alle</button>
+            @foreach (var category in Model.Categories)
+            {
+                <button class="filter" type="button" data-category="@category" aria-pressed="false">@category</button>
+            }
+        </div>
+    </div>
+    <p id="results" class="results" aria-live="polite">@count @(count == 1 ? "kursus" : "kurser")</p>
+    <div id="cards" class="cards">
+        @foreach (var course in Model.Courses)
+        {
+            <article class="course-card" data-category="@course.Category">
+                <div class="cover tone-@course.Tone">
+                    @if (course.CoverFileId is { } cover)
+                    {
+                        <img src="@Url.Action("Asset", "Courses", new { id = cover })" alt="" loading="lazy" />
+                    }
+                    else
+                    {
+                        <span class="cover-letter" aria-hidden="true">@course.Initials</span>
+                    }
+                </div>
+                <div class="card-body">
+                    <span class="category">@course.Category</span>
+                    <h2>@course.Title</h2>
+                    <p>@course.Description</p>
+                    <div class="card-meta"><span>@course.SlideCount @(course.SlideCount == 1 ? "slide" : "slides")</span><span>@course.DurationMinutes min.</span></div>
+                    <a class="button primary" asp-controller="Courses" asp-action="Details" asp-route-id="@course.Slug" aria-label="Åbn kursus: @course.Title">Åbn kursus</a>
+                </div>
+            </article>
+        }
+        <div id="noMatch" class="empty" hidden>Ingen kurser matcher din søgning.</div>
+    </div>
+}
+
+@section Scripts {
+    <script type="module" src="~/js/library.js" asp-append-version="true"></script>
+}

@@ -1,0 +1,12 @@
+@model web.ViewModels.Courses.DetailsCoursesViewModel
+@{
+    ViewData["Title"] = Model.Title;
+}
+<div class="viewer-head">
+    <a class="button" asp-controller="Home" asp-action="Index"><span aria-hidden="true">←</span> Oversigt</a>
+    <div class="viewer-title">
+        <h1>@Model.Title</h1>
+        <p>@Model.Category · @Model.DurationMinutes min. · @Model.SlideCount slides</p>
+    </div>
+</div>
+<p>@Model.Description</p>
