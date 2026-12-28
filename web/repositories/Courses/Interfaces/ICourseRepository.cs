@@ -8,6 +8,7 @@ public interface ICourseRepository
     Task<CourseDto?> GetBySlugAsync(string slug, CancellationToken cancellationToken = default);
     Task<CourseFileDto?> GetFileAsync(Guid fileId, CancellationToken cancellationToken = default);
     string GetAbsolutePath(CourseFileDto file);
+    Stream OpenRead(CourseFileDto file);
     Task<bool> CreateAsync(SaveCourseDto dto, CancellationToken cancellationToken = default);
     Task<bool> ReplaceAsync(SaveCourseDto dto, CancellationToken cancellationToken = default);
     Task<bool> DeleteAsync(string slug, CancellationToken cancellationToken = default);

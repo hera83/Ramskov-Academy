@@ -1,0 +1,85 @@
+@model web.ViewModels.CourseAdmin.DetailsCourseAdminViewModel
+@{
+    var course = Model.Course;
+    ViewData["Title"] = course.Title.Length > 0 ? course.Title : course.Slug;
+}
+<div class="intro">
+    <div>
+        <h1>@ViewData["Title"]</h1>
+        <p>@course.Slug, fra @course.FileName, uploadet @course.UploadedAt.ToLocalTime().ToString("g")</p>
+    </div>
+    <a class="button" asp-action="Index">Tilbage</a>
+</div>
+
+@if (Model.Errors.Count > 0)
+{
+    <div class="status error">
+        <strong>Kurset kan ikke importeres. Ret fejlene, og upload det igen.</strong>
+        <ul>@foreach (var error in Model.Errors) { <li>@error</li> }</ul>
+    </div>
+}
+else if (Model.Warnings.Count > 0)
+{
+    <div class="status warn">
+        <strong>Kurset kan importeres, men se advarslerne først.</strong>
+        <ul>@foreach (var warning in Model.Warnings) { <li>@warning</li> }</ul>
+    </div>
+}
+else
+{
+    <p class="status good">Kontrollen fandt ingen fejl eller advarsler.</p>
+}
+
+<section class="box wide">
+    <h2>Indhold</h2>
+    <dl class="facts">
+        <div><dt>Slides</dt><dd>@Model.SlideCount</dd></div>
+        <div><dt>Varighed</dt><dd>@Model.DurationMinutes min.</dd></div>
+        <div><dt>Heraf planlagt pause</dt><dd>@Model.PlannedBreakMinutes.ToString("0.#") min.</dd></div>
+        <div><dt>Billeder og video</dt><dd>@Model.AssetCount</dd></div>
+        <div><dt>Materialer</dt><dd>@Model.MaterialCount</dd></div>
+        <div><dt>Øvelsesark</dt><dd>@Model.ExerciseCount</dd></div>
+        <div><dt>Arbejdsfiler</dt><dd>@Model.ExerciseFileCount</dd></div>
+        <div><dt>Kategori</dt><dd>@Model.Category @if (Model.IsNewCategory) { <span class="badge warn">Ny kategori</span> }</dd></div>
+    </dl>
+</section>
+
+@if (Model.Changes is { } changes)
+{
+    <section class="box wide">
+        <h2>Ændringer i forhold til det nuværende kursus</h2>
+        @if (changes.IsEmpty)
+        {
+            <p>Uploaden er magen til kurset.</p>
+        }
+        @if (changes.Added.Count > 0)
+        {
+            <h3>Nyt (@changes.Added.Count)</h3>
+            <ul class="changes">@foreach (var item in changes.Added) { <li>@item</li> }</ul>
+        }
+        @if (changes.Changed.Count > 0)
+        {
+            <h3>Ændret (@changes.Changed.Count)</h3>
+            <ul class="changes">@foreach (var item in changes.Changed) { <li>@item</li> }</ul>
+        }
+        @if (changes.Removed.Count > 0)
+        {
+            <h3>Fjernet (@changes.Removed.Count)</h3>
+            <ul class="changes">@foreach (var item in changes.Removed) { <li>@item</li> }</ul>
+        }
+    </section>
+}
+
+<div class="form-actions">
+    <form asp-action="Discard" asp-route-id="@course.Id" method="post"><button type="submit">Kassér</button></form>
+    @if (course.CanImport)
+    {
+        <form asp-action="Import" asp-route-id="@course.Id" method="post"><button type="submit" class="primary">Importér</button></form>
+    }
+    else if (course.ErrorCount == 0)
+    {
+        <form asp-action="Replace" asp-route-id="@course.Id" method="post" data-confirm="Erstat kurset @course.Slug? Det nuværende indhold forsvinder og kan ikke hentes tilbage.">
+            <button type="submit" class="primary">Erstat kurset</button>
+        </form>
+    }
+</div>

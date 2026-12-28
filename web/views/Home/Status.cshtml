@@ -8,6 +8,10 @@
     {
         <p>Siden kunne ikke bruge det, du sendte. Har siden været åben længe, så genindlæs den, og prøv igen.</p>
     }
+    @if (Model.StatusCode == 413)
+    {
+        <p>Filerne er for store. Del dem i flere uploads.</p>
+    }
     <p>Statuskode @Model.StatusCode.</p>
     <p><a class="button" asp-controller="Home" asp-action="Index">Til forsiden</a></p>
 </section>

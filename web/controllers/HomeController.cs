@@ -18,5 +18,10 @@ public class HomeController : Controller
 
     [AllowAnonymous]
     [IgnoreAntiforgeryToken]
-    public IActionResult Status(int id) => View(new StatusHomeViewModel { StatusCode = id });
+    public IActionResult Status()
+    {
+        // Ingen parameter: ellers læser MVC formularen fra den oprindelige request, også når den er en afvist upload.
+        _ = int.TryParse(RouteData.Values["id"]?.ToString(), out var statusCode);
+        return View(new StatusHomeViewModel { StatusCode = statusCode });
+    }
 }

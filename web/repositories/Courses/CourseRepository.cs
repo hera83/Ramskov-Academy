@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using web.Data;
 using web.Data.Models;
+using web.Infrastructure.Files;
 using web.Repositories.Courses.Dtos;
 using web.Repositories.Courses.Interfaces;
 using web.Repositories.Courses.Mappers;
@@ -11,12 +12,9 @@ namespace web.Repositories.Courses;
 /// Ejer kurset, dets slides og dets filer. Nye filer skrives først, og gamle slettes til sidst.
 /// Så efterlader et afbrudt gem aldrig et kursus uden sine filer.
 /// </summary>
-public class CourseRepository(WebDbContext dbContext, IWebHostEnvironment environment, ILogger<CourseRepository> logger) : ICourseRepository
+public class CourseRepository(WebDbContext dbContext, AppFileStore fileStore) : ICourseRepository
 {
     private const string Folder = "Courses";
-    private static readonly TimeSpan OrphanAge = TimeSpan.FromHours(1);
-
-    private string FilesRoot => Path.Combine(environment.ContentRootPath, "app_files");
 
     public Task<List<CourseListItemDto>> GetAllAsync(CancellationToken cancellationToken = default) =>
         dbContext.Courses.AsNoTracking()
@@ -51,7 +49,9 @@ public class CourseRepository(WebDbContext dbContext, IWebHostEnvironment enviro
             .Select(CourseMapper.ToFileDtoExpression)
             .FirstOrDefaultAsync(cancellationToken);
 
-    public string GetAbsolutePath(CourseFileDto file) => AbsolutePath(file.RelativePath);
+    public string GetAbsolutePath(CourseFileDto file) => fileStore.AbsolutePath(file.RelativePath);
+
+    public Stream OpenRead(CourseFileDto file) => fileStore.OpenRead(file.RelativePath);
 
     public async Task<bool> CreateAsync(SaveCourseDto dto, CancellationToken cancellationToken = default)
     {
@@ -92,28 +92,14 @@ public class CourseRepository(WebDbContext dbContext, IWebHostEnvironment enviro
         }
 
         await transaction.CommitAsync(cancellationToken);
-        DeleteFiles(oldFiles);
+        fileStore.Delete(oldFiles);
         return true;
     }
 
     public async Task<int> DeleteOrphanFilesAsync(CancellationToken cancellationToken = default)
     {
-        var folder = new DirectoryInfo(Path.Combine(FilesRoot, Folder));
-        if (!folder.Exists)
-        {
-            return 0;
-        }
-
-        // Kun gamle filer: en ny fil kan høre til et gem, der er i gang.
-        var oldest = DateTime.UtcNow - OrphanAge;
-        var candidates = folder.EnumerateFiles()
-            .Where(x => x.Name != ".gitkeep" && x.LastWriteTimeUtc < oldest && x.CreationTimeUtc < oldest)
-            .Select(x => $"{Folder}/{x.Name}")
-            .ToList();
         var known = await dbContext.CourseFiles.Select(x => x.RelativePath).ToHashSetAsync(cancellationToken);
-        var orphans = candidates.Where(x => !known.Contains(x)).ToList();
-        DeleteFiles(orphans);
-        return orphans.Count;
+        return fileStore.DeleteOrphans(Folder, known);
     }
 
     private async Task SaveAsync(SaveCourseDto dto, Course course, bool isNew, CancellationToken cancellationToken)
@@ -150,41 +136,22 @@ public class CourseRepository(WebDbContext dbContext, IWebHostEnvironment enviro
         catch
         {
             dbContext.ChangeTracker.Clear();
-            DeleteFiles(newFiles);
+            fileStore.Delete(newFiles);
             throw;
         }
 
-        DeleteFiles(oldFiles);
+        fileStore.Delete(oldFiles);
     }
 
     private async Task<CourseFile> WriteFileAsync(SaveCourseFileDto file, Guid courseId, List<string> written, CancellationToken cancellationToken)
     {
-        var relativePath = $"{Folder}/{Guid.NewGuid():N}{Path.GetExtension(file.CoursePath).ToLowerInvariant()}";
-        var absolutePath = AbsolutePath(relativePath);
-        Directory.CreateDirectory(Path.GetDirectoryName(absolutePath)!);
+        var relativePath = AppFileStore.NewPath(Folder, Path.GetExtension(file.CoursePath));
         written.Add(relativePath);
-
-        await using var source = file.OpenRead();
-        await using var target = new FileStream(absolutePath, FileMode.CreateNew, FileAccess.Write, FileShare.None, 81920, useAsync: true);
-        await source.CopyToAsync(target, cancellationToken);
-        return CourseMapper.ToFileEntity(file.CoursePath, courseId, relativePath, target.Length);
-    }
-
-    // En fil, der er i brug (fx en download), kan ikke altid slettes. Den fjernes senere af DeleteOrphanFilesAsync.
-    private void DeleteFiles(List<string> relativePaths)
-    {
-        foreach (var relativePath in relativePaths)
+        var size = await fileStore.WriteAsync(relativePath, async (target, token) =>
         {
-            try
-            {
-                File.Delete(AbsolutePath(relativePath));
-            }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-            {
-                logger.LogWarning(ex, "Could not delete {File}. It will be removed later", relativePath);
-            }
-        }
+            await using var source = file.OpenRead();
+            await source.CopyToAsync(target, token);
+        }, cancellationToken);
+        return CourseMapper.ToFileEntity(file.CoursePath, courseId, relativePath, size);
     }
-
-    private string AbsolutePath(string relativePath) => Path.Combine(FilesRoot, relativePath.Replace('/', Path.DirectorySeparatorChar));
 }

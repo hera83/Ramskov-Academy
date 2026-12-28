@@ -1,0 +1,384 @@
+using System.IO.Compression;
+using System.Text;
+using System.Text.Json;
+using web.Data.Models;
+using web.Infrastructure.Slides;
+using web.Repositories.Courses.Dtos;
+
+namespace web.Managers.Courses;
+
+/// <summary>Læser og kontrollerer ét kursus. Reglerne står i documents/undervisnings-instructions.md.</summary>
+public static class CoursePackageParser
+{
+    private const string Manifest = "course.json";
+    private static readonly UTF8Encoding StrictUtf8 = new(encoderShouldEmitUTF8Identifier: false, throwOnInvalidBytes: true);
+    private static readonly string[] CourseFields = ["schemaVersion", "id", "title", "description", "category", "durationMinutes", "cover", "slides"];
+    private static readonly string[] SlideFields = ["file", "title", "notes"];
+
+    public static ParsedCourse Parse(CoursePackage package)
+    {
+        var result = new ParsedCourse();
+        var (errors, warnings, course) = (result.Report.Errors, result.Report.Warnings, result.Course);
+        course.Slug = package.FolderName;
+
+        if (!CourseFormat.IsValidSlug(package.FolderName))
+        {
+            errors.Add($"Mappens navn er ikke et gyldigt kursus-ID: {package.FolderName}. Brug kun små bogstaver fra a til z, tal og bindestreger.");
+        }
+
+        CheckPaths(package, errors);
+        ReadManifest(package, course, errors, warnings);
+        FillCounts(package, result);
+        if (errors.Count > 0)
+        {
+            return result;
+        }
+
+        foreach (var path in package.Files.Keys.Where(x => CourseFormat.KindOf(x) is not null).Order(StringComparer.Ordinal))
+        {
+            if (!IsReadable(package, path))
+            {
+                errors.Add($"{path} er ødelagt i ZIP-filen og kan ikke læses.");
+            }
+
+            course.Files.Add(new SaveCourseFileDto { CoursePath = path, OpenRead = () => package.OpenRead(path) });
+        }
+
+        if (errors.Count == 0)
+        {
+            AddWarnings(package, result);
+        }
+
+        return result;
+    }
+
+    private static void CheckPaths(CoursePackage package, List<string> errors)
+    {
+        if (package.Files.Count > CourseLimits.MaxFilesPerCourse)
+        {
+            errors.Add($"Kurset har {package.Files.Count} filer. Det må højst have {CourseLimits.MaxFilesPerCourse}.");
+        }
+
+        var invalid = package.Files.Keys.Where(x => !CourseFormat.IsValidPath(x)).ToList();
+        var unsafePaths = invalid.Where(x => x.Contains(':') || x.Split('/').Any(part => part is "" or "." or "..")).ToList();
+        var tooLong = invalid.Except(unsafePaths).Where(x => x.Length > CourseFormat.MaxPathLength).ToList();
+        var badNames = invalid.Except(unsafePaths).Except(tooLong).ToList();
+        AddList(errors, "Usikre stier", unsafePaths);
+        AddList(errors, $"Stier på over {CourseFormat.MaxPathLength} tegn", tooLong);
+        AddList(errors, "Filnavne med mellemrum, æ, ø, å eller andre specialtegn", badNames);
+        AddList(errors, "Den samme sti findes flere gange", package.DuplicatePaths);
+    }
+
+    private static void ReadManifest(CoursePackage package, SaveCourseDto course, List<string> errors, List<string> warnings)
+    {
+        if (!package.Files.ContainsKey(Manifest))
+        {
+            errors.Add("course.json mangler i kursusmappen.");
+            return;
+        }
+
+        if (!TryReadText(package, Manifest, CourseLimits.MaxManifestBytes, out var json, out var readError))
+        {
+            errors.Add(readError);
+            return;
+        }
+
+        JsonDocument document;
+        try
+        {
+            document = JsonDocument.Parse(json);
+        }
+        catch (JsonException ex)
+        {
+            errors.Add($"course.json er ikke gyldig JSON (linje {ex.LineNumber + 1}).");
+            return;
+        }
+
+        using (document)
+        {
+            var root = document.RootElement;
+            if (root.ValueKind != JsonValueKind.Object)
+            {
+                errors.Add("course.json skal være et JSON-objekt.");
+                return;
+            }
+
+            AddList(warnings, "Ukendte felter i course.json, som ikke kommer med", root.EnumerateObject().Select(x => x.Name).Except(CourseFields));
+            if (WholeNumber(root, "schemaVersion") != 1)
+            {
+                errors.Add("schemaVersion i course.json skal være tallet 1.");
+            }
+
+            var id = Property(root, "id") is { ValueKind: JsonValueKind.String } value ? value.GetString() : null;
+            if (id != package.FolderName)
+            {
+                errors.Add(id is null ? "id mangler i course.json." : $"Mappen hedder {package.FolderName}, men id i course.json er {id}. De skal være ens.");
+            }
+
+            course.Title = Text(root, "title", "title i course.json", CourseFormat.MaxTitleLength, required: true, errors);
+            course.Description = Text(root, "description", "description i course.json", CourseFormat.MaxDescriptionLength, required: false, errors);
+            course.Category = Text(root, "category", "category i course.json", CourseFormat.MaxCategoryLength, required: true, errors);
+            if (WholeNumber(root, "durationMinutes") is { } duration and >= 0)
+            {
+                course.DurationMinutes = duration;
+            }
+            else
+            {
+                errors.Add("durationMinutes i course.json skal være et helt tal, som ikke er negativt.");
+            }
+
+            ReadCover(root, course, errors);
+            ReadSlides(package, root, course, errors, warnings);
+        }
+    }
+
+    private static void ReadCover(JsonElement root, SaveCourseDto course, List<string> errors)
+    {
+        if (Property(root, "cover") is not { } cover || cover.ValueKind == JsonValueKind.Null)
+        {
+            return;
+        }
+
+        var path = cover.ValueKind == JsonValueKind.String ? cover.GetString() : null;
+        if (path is null || !CourseFormat.IsValidPath(path) || !path.StartsWith(CourseFormat.AssetFolder, StringComparison.Ordinal) || !CourseFormat.IsImage(path))
+        {
+            errors.Add("cover i course.json skal være et billede i assets/ (PNG, JPG, WebP eller GIF) eller null.");
+            return;
+        }
+
+        course.CoverPath = path;
+    }
+
+    private static void ReadSlides(CoursePackage package, JsonElement root, SaveCourseDto course, List<string> errors, List<string> warnings)
+    {
+        if (Property(root, "slides") is not { ValueKind: JsonValueKind.Array } slides || slides.GetArrayLength() == 0)
+        {
+            errors.Add("slides i course.json skal være en liste med mindst ét slide.");
+            return;
+        }
+
+        HashSet<string> seen = [];
+        HashSet<string> unknownFields = [];
+        var number = 0;
+        foreach (var item in slides.EnumerateArray())
+        {
+            number++;
+            if (item.ValueKind != JsonValueKind.Object)
+            {
+                errors.Add($"Slide {number} i course.json skal være et objekt med file, title og notes.");
+                continue;
+            }
+
+            unknownFields.UnionWith(item.EnumerateObject().Select(x => x.Name).Except(SlideFields));
+            var slide = new CourseSlideDto
+            {
+                Number = number,
+                Title = Text(item, "title", $"title på slide {number}", CourseFormat.MaxTitleLength, required: true, errors),
+                Notes = Text(item, "notes", $"notes på slide {number}", CourseFormat.MaxNotesLength, required: false, errors)
+            };
+            course.Slides.Add(slide);
+
+            var file = Property(item, "file") is { ValueKind: JsonValueKind.String } value ? value.GetString()! : string.Empty;
+            if (!CourseFormat.IsValidPath(file) || !file.StartsWith(CourseFormat.SlideFolder, StringComparison.Ordinal) || !file.EndsWith(".html", StringComparison.OrdinalIgnoreCase))
+            {
+                errors.Add($"file på slide {number} skal være en .html-fil i slides/.");
+            }
+            else if (!seen.Add(file))
+            {
+                errors.Add($"Slide {number}: {file} er brugt til flere slides.");
+            }
+            else if (!package.Files.ContainsKey(file))
+            {
+                errors.Add($"Slide {number}: {file} mangler i kursusmappen.");
+            }
+            else if (!TryReadText(package, file, CourseLimits.MaxSlideBytes, out var html, out var readError))
+            {
+                errors.Add($"Slide {number}: {readError}");
+            }
+            else if (html.Length > CourseFormat.MaxHtmlLength)
+            {
+                errors.Add($"Slide {number}: {file} er på over {CourseFormat.MaxHtmlLength:N0} tegn.");
+            }
+            else
+            {
+                slide.FilePath = file;
+                slide.Html = html;
+            }
+        }
+
+        AddList(warnings, "Ukendte felter på slides i course.json, som ikke kommer med", unknownFields);
+    }
+
+    private static void FillCounts(CoursePackage package, ParsedCourse result)
+    {
+        var kinds = package.Files.Keys.Select(CourseFormat.KindOf).ToList();
+        result.Report.Title = result.Course.Title;
+        result.Report.Category = result.Course.Category;
+        result.Report.DurationMinutes = result.Course.DurationMinutes;
+        result.Report.PlannedSlideMinutes = result.Course.Slides.Sum(x => SlideNotes.PlannedMinutes(x.Notes) ?? 0);
+        result.Report.SlideCount = result.Course.Slides.Count;
+        result.Report.AssetCount = kinds.Count(x => x == CourseFileKind.Asset);
+        result.Report.MaterialCount = kinds.Count(x => x == CourseFileKind.Material);
+        result.Report.ExerciseCount = kinds.Count(x => x == CourseFileKind.Exercise);
+        result.Report.ExerciseFileCount = kinds.Count(x => x == CourseFileKind.ExerciseFile);
+    }
+
+    private static void AddWarnings(CoursePackage package, ParsedCourse result)
+    {
+        var course = result.Course;
+        var warnings = result.Report.Warnings;
+        var paths = course.Files.Select(x => x.CoursePath).ToHashSet(StringComparer.Ordinal);
+        var references = new CourseReferences(paths);
+        HashSet<string> used = [];
+
+        if (course.CoverPath is not null)
+        {
+            used.Add(course.CoverPath);
+            if (!paths.Contains(course.CoverPath))
+            {
+                warnings.Add($"Forsiden {course.CoverPath} mangler.");
+            }
+        }
+
+        AddList(warnings, "Slides uden linjen \"Tid: N min.\" i noterne",
+            course.Slides.Where(x => SlideNotes.PlannedMinutes(x.Notes) is null).Select(x => x.Number.ToString()));
+        if (result.Report.PlannedSlideMinutes > course.DurationMinutes)
+        {
+            warnings.Add($"Slidernes tider er tilsammen {result.Report.PlannedSlideMinutes:0.#} minutter, men kurset varer {course.DurationMinutes}.");
+        }
+
+        foreach (var slide in course.Slides)
+        {
+            var name = $"Slide {slide.Number}";
+            var rendered = SlideRenderer.Render(slide.Html, x => paths.Contains(x) ? x : null);
+            AddList(warnings, $"{name} har indhold, som ikke bliver vist", rendered.Removed);
+            AddList(warnings, $"{name} bruger billeder eller video, som mangler eller ikke kan vises", rendered.MissingAssets.Select(x => x.Length == 0 ? "et billede uden data-asset" : x));
+            used.UnionWith(rendered.Assets);
+
+            var found = references.Find(SlideNotes.WithoutUrls(rendered.Text)).Concat(references.Find(SlideNotes.WithoutUrls(slide.Notes))).ToList();
+            AddList(warnings, $"{name} henviser til noget, der ikke findes", found.Where(x => x.IsMissing).Select(x => x.Text));
+            used.UnionWith(found.Select(x => x.FilePath).OfType<string>());
+        }
+
+        var assets = paths.Where(x => CourseFormat.KindOf(x) == CourseFileKind.Asset).ToList();
+        AddList(warnings, "Filer i assets/, som ikke kan vises", assets.Where(x => !CourseFormat.IsMedia(x)));
+        AddList(warnings, "Filer i assets/, som ikke bruges", assets.Where(x => CourseFormat.IsMedia(x) && !used.Contains(x)));
+        AddList(warnings, "Øvelsesark, som ikke er nævnt på slides eller i noter",
+            paths.Where(x => CourseFormat.KindOf(x) == CourseFileKind.Exercise && !used.Contains(x)));
+
+        string[] required = [CourseFormat.StudentMaterial, CourseFormat.InstructorGuide];
+        AddList(warnings, "Materialer, der mangler", required.Where(x => !paths.Contains(x)));
+        AddList(warnings, "Ekstra filer i materialer/, som kommer med", paths.Where(x => CourseFormat.KindOf(x) == CourseFileKind.Material && !required.Contains(x)));
+        AddList(warnings, "Word-filer, som er ødelagt", paths.Where(x => IsWordFile(x) && !IsValidWordFile(package, x)));
+
+        var slideFiles = course.Slides.Select(x => x.FilePath).ToHashSet(StringComparer.Ordinal);
+        AddList(warnings, "Filer, som ikke hører til i et kursus og ikke kommer med",
+            package.Files.Keys.Where(x => x != Manifest && CourseFormat.KindOf(x) is null && !slideFiles.Contains(x)));
+    }
+
+    // Alle Word-filer uden for øvelsesmapperne. Arbejdsfiler kan være med vilje ufærdige.
+    private static bool IsWordFile(string path) =>
+        path.EndsWith(".docx", StringComparison.OrdinalIgnoreCase) && CourseFormat.KindOf(path) is CourseFileKind.Material or CourseFileKind.Exercise;
+
+    private static bool IsValidWordFile(CoursePackage package, string path)
+    {
+        try
+        {
+            using var buffer = new MemoryStream();
+            using (var stream = package.OpenRead(path))
+            {
+                stream.CopyTo(buffer);
+            }
+
+            buffer.Position = 0;
+            using var word = new ZipArchive(buffer, ZipArchiveMode.Read);
+            return word.GetEntry("[Content_Types].xml") is not null && word.GetEntry("word/document.xml") is not null;
+        }
+        catch (InvalidDataException)
+        {
+            return false;
+        }
+    }
+
+    private static bool IsReadable(CoursePackage package, string path)
+    {
+        try
+        {
+            using var stream = package.OpenRead(path);
+            stream.CopyTo(Stream.Null);
+            return true;
+        }
+        catch (Exception ex) when (ex is InvalidDataException or IOException or NotSupportedException or ArgumentOutOfRangeException)
+        {
+            return false;
+        }
+    }
+
+    private static bool TryReadText(CoursePackage package, string path, int maxBytes, out string text, out string error)
+    {
+        (text, error) = (string.Empty, string.Empty);
+        if (package.Files[path].Length > maxBytes)
+        {
+            error = $"{path} er for stor.";
+            return false;
+        }
+
+        try
+        {
+            using var stream = package.OpenRead(path);
+            using var buffer = new MemoryStream();
+            stream.CopyTo(buffer);
+            text = StrictUtf8.GetString(buffer.GetBuffer(), 0, (int)buffer.Length).TrimStart('\uFEFF');
+            return true;
+        }
+        catch (DecoderFallbackException)
+        {
+            error = $"{path} er ikke gemt som UTF-8.";
+        }
+        catch (Exception ex) when (ex is InvalidDataException or IOException or NotSupportedException or ArgumentOutOfRangeException)
+        {
+            error = $"{path} er ødelagt i ZIP-filen og kan ikke læses.";
+        }
+
+        return false;
+    }
+
+    private static JsonElement? Property(JsonElement element, string name) => element.TryGetProperty(name, out var value) ? value : null;
+
+    // 60 og 60.0 er det samme hele tal i JSON.
+    private static int? WholeNumber(JsonElement element, string name) =>
+        Property(element, name) is { ValueKind: JsonValueKind.Number } value && value.TryGetDecimal(out var number) &&
+        number == decimal.Truncate(number) && number is >= int.MinValue and <= int.MaxValue ? (int)number : null;
+
+    private static string Text(JsonElement element, string name, string label, int maxLength, bool required, List<string> errors)
+    {
+        if (Property(element, name) is not { ValueKind: JsonValueKind.String } value)
+        {
+            errors.Add($"{label} mangler eller er ikke en tekst.");
+            return string.Empty;
+        }
+
+        var text = value.GetString()!;
+        if (required && string.IsNullOrWhiteSpace(text))
+        {
+            errors.Add($"{label} er tom.");
+        }
+        else if (text.Length > maxLength)
+        {
+            errors.Add($"{label} er på {text.Length:N0} tegn. Den må højst være på {maxLength:N0}.");
+            return string.Empty;
+        }
+
+        return text;
+    }
+
+    private static void AddList(List<string> target, string label, IEnumerable<string> items)
+    {
+        const int max = 10;
+        var list = items.Distinct().ToList();
+        if (list.Count > 0)
+        {
+            target.Add($"{label}: {string.Join(", ", list.Take(max))}{(list.Count > max ? $" og {list.Count - max} mere" : string.Empty)}.");
+        }
+    }
+}

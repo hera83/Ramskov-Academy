@@ -1,0 +1,237 @@
+using System.IO.Compression;
+using web.Managers.Courses.Dtos;
+using web.Managers.Courses.Interfaces;
+using web.Repositories.CourseImports.Dtos;
+using web.Repositories.CourseImports.Interfaces;
+using web.Repositories.Courses.Dtos;
+using web.Repositories.Courses.Interfaces;
+
+namespace web.Managers.Courses;
+
+public class CourseManager(
+    ICourseRepository courseRepository,
+    ICourseImportRepository importRepository,
+    ILogger<CourseManager> logger) : ICourseManager
+{
+    private static readonly TimeSpan PendingLifetime = TimeSpan.FromHours(24);
+
+    public async Task<CourseAdminOverviewDto> GetOverviewAsync(CancellationToken cancellationToken = default)
+    {
+        var courses = await courseRepository.GetAllAsync(cancellationToken);
+        var imports = await importRepository.GetAllAsync(cancellationToken);
+        return new CourseAdminOverviewDto { Courses = courses, Pending = [.. imports.Select(x => ToPending(x, courses))] };
+    }
+
+    public async Task<List<CourseUploadResultDto>> UploadAsync(IReadOnlyList<CourseUploadDto> uploads, Guid? userId, CancellationToken cancellationToken = default)
+    {
+        List<CourseUploadResultDto> results = [];
+        foreach (var upload in uploads)
+        {
+            var result = await UploadAsync(upload, userId, cancellationToken);
+            results.Add(result);
+            logger.LogInformation("Course upload by user {UserId}: {CourseCount} courses, {CoursesWithErrors} with errors, rejected: {Rejected}",
+                userId, result.CourseCount, result.CoursesWithErrors, result.Error is not null);
+        }
+
+        return results;
+    }
+
+    public async Task<PendingCourseDetailsDto?> GetPendingAsync(Guid importId, CancellationToken cancellationToken = default)
+    {
+        var import = await importRepository.GetByIdAsync(importId, cancellationToken);
+        if (import is null)
+        {
+            return null;
+        }
+
+        var details = new PendingCourseDetailsDto { Pending = ToPending(import, await courseRepository.GetAllAsync(cancellationToken)) };
+        if (details.Pending.Exists && !import.HasErrors && await courseRepository.GetBySlugAsync(import.Slug, cancellationToken) is { } current)
+        {
+            using var archive = new ZipArchive(importRepository.OpenRead(import), ZipArchiveMode.Read);
+            details.Changes = await CourseComparer.CompareAsync(current, Read(archive).Course, courseRepository.OpenRead, cancellationToken);
+        }
+
+        return details;
+    }
+
+    public async Task<ImportCourseResult> ImportAsync(Guid importId, bool replaceExisting, Guid? userId, CancellationToken cancellationToken = default)
+    {
+        var import = await importRepository.GetByIdAsync(importId, cancellationToken);
+        if (import is null)
+        {
+            return ImportCourseResult.NotFound;
+        }
+
+        if (import.HasErrors)
+        {
+            return ImportCourseResult.HasErrors;
+        }
+
+        using (var archive = new ZipArchive(importRepository.OpenRead(import), ZipArchiveMode.Read))
+        {
+            // Kontrolleres igen, så intet kommer ind uden om de nuværende regler.
+            var parsed = Read(archive);
+            if (parsed.Report.Errors.Count > 0)
+            {
+                return ImportCourseResult.HasErrors;
+            }
+
+            if (replaceExisting ? !await courseRepository.ReplaceAsync(parsed.Course, cancellationToken) : !await courseRepository.CreateAsync(parsed.Course, cancellationToken))
+            {
+                return replaceExisting ? ImportCourseResult.CourseMissing : ImportCourseResult.AlreadyExists;
+            }
+        }
+
+        logger.LogInformation("Course {Slug} was {Action} by user {UserId}", import.Slug, replaceExisting ? "replaced" : "created", userId);
+        await importRepository.DeleteAsync(importId, cancellationToken);
+        return ImportCourseResult.Success;
+    }
+
+    public async Task<int> ImportAllNewAsync(Guid? userId, CancellationToken cancellationToken = default)
+    {
+        var overview = await GetOverviewAsync(cancellationToken);
+        var count = 0;
+        foreach (var pending in overview.Pending.Where(x => x.IsReadyAsNew))
+        {
+            // Er kurset kommet til i mellemtiden, bliver det stående som ventende.
+            if (await ImportAsync(pending.Import.Id, replaceExisting: false, userId, cancellationToken) == ImportCourseResult.Success)
+            {
+                count++;
+            }
+        }
+
+        return count;
+    }
+
+    public Task<bool> DiscardAsync(Guid importId, CancellationToken cancellationToken = default) =>
+        importRepository.DeleteAsync(importId, cancellationToken);
+
+    public async Task<CourseDownloadDto?> DownloadAsync(IReadOnlyCollection<string>? slugs, CancellationToken cancellationToken = default)
+    {
+        var all = (await courseRepository.GetAllAsync(cancellationToken)).Select(x => x.Slug).ToList();
+        var selected = slugs is null ? all : [.. all.Where(slugs.Contains)];
+        if (selected.Count == 0)
+        {
+            return null;
+        }
+
+        // En midlertidig fil: så får browseren størrelsen, og en fejl ses, før downloaden begynder.
+        var content = new FileStream(Path.Combine(Path.GetTempPath(), $"academy-{Guid.NewGuid():N}.zip"), FileMode.CreateNew, FileAccess.ReadWrite,
+            FileShare.None, 81920, FileOptions.Asynchronous | FileOptions.DeleteOnClose);
+        try
+        {
+            await using (var archive = await ZipArchive.CreateAsync(content, ZipArchiveMode.Create, leaveOpen: true, entryNameEncoding: null, cancellationToken))
+            {
+                foreach (var slug in selected)
+                {
+                    if (await courseRepository.GetBySlugAsync(slug, cancellationToken) is { } course)
+                    {
+                        await CoursePackageWriter.WriteAsync(archive, ToSaveCourse(course), cancellationToken);
+                    }
+                }
+            }
+
+            content.Position = 0;
+        }
+        catch
+        {
+            await content.DisposeAsync();
+            throw;
+        }
+
+        return new CourseDownloadDto
+        {
+            FileName = selected.Count == 1 ? $"{selected[0]}.zip" : $"academy-kurser-{DateTime.Now:yyyy-MM-dd}.zip",
+            Content = content
+        };
+    }
+
+    public async Task<bool> DeleteAsync(string slug, Guid? userId, CancellationToken cancellationToken = default)
+    {
+        if (!await courseRepository.DeleteAsync(slug, cancellationToken))
+        {
+            return false;
+        }
+
+        logger.LogInformation("Course {Slug} was deleted by user {UserId}", slug, userId);
+        return true;
+    }
+
+    public async Task CleanupAsync(CancellationToken cancellationToken = default)
+    {
+        var expired = await importRepository.DeleteOlderThanAsync(DateTime.UtcNow - PendingLifetime, cancellationToken);
+        var orphans = await courseRepository.DeleteOrphanFilesAsync(cancellationToken);
+        if (expired + orphans > 0)
+        {
+            logger.LogInformation("Removed {Expired} expired course uploads and {Orphans} files without a row", expired, orphans);
+        }
+    }
+
+    private async Task<CourseUploadResultDto> UploadAsync(CourseUploadDto upload, Guid? userId, CancellationToken cancellationToken)
+    {
+        var result = new CourseUploadResultDto { FileName = upload.FileName };
+        await using var stream = upload.OpenRead();
+        ZipArchive archive;
+        try
+        {
+            archive = new ZipArchive(stream, ZipArchiveMode.Read);
+            _ = archive.Entries.Count;
+        }
+        catch (Exception ex) when (ex is InvalidDataException or ArgumentOutOfRangeException)
+        {
+            // ArgumentOutOfRangeException: filen er kortere end den mindste ZIP, eller dens oversigt peger uden for filen.
+            result.Error = "Filen er ikke en ZIP-fil, eller den er ødelagt.";
+            return result;
+        }
+
+        using (archive)
+        {
+            (var packages, result.SkippedFiles, result.Error) = CoursePackageSplitter.Split(archive);
+            foreach (var package in packages)
+            {
+                var parsed = CoursePackageParser.Parse(package);
+                var hasErrors = parsed.Report.Errors.Count > 0;
+                await importRepository.CreateAsync(new CreateCourseImportDto
+                {
+                    Slug = package.FolderName.Length > 200 ? package.FolderName[..200] : package.FolderName,
+                    OriginalFileName = upload.FileName,
+                    UploadedByUserId = userId,
+                    Report = parsed.Report,
+                    WriteContent = hasErrors ? null : (target, token) => WriteAsync(target, parsed.Course, token)
+                }, cancellationToken);
+                result.CourseCount++;
+                result.CoursesWithErrors += hasErrors ? 1 : 0;
+            }
+        }
+
+        return result;
+    }
+
+    private static async Task WriteAsync(Stream target, SaveCourseDto course, CancellationToken cancellationToken)
+    {
+        await using var archive = await ZipArchive.CreateAsync(target, ZipArchiveMode.Create, leaveOpen: true, entryNameEncoding: null, cancellationToken);
+        await CoursePackageWriter.WriteAsync(archive, course, cancellationToken);
+    }
+
+    // En ventende ZIP er skrevet af WriteAsync og har altid præcis ét kursus.
+    private static ParsedCourse Read(ZipArchive archive) => CoursePackageParser.Parse(CoursePackageSplitter.Split(archive).Packages.Single());
+
+    private static PendingCourseDto ToPending(CourseImportDto import, List<CourseListItemDto> courses) => new()
+    {
+        Import = import,
+        Exists = courses.Any(x => x.Slug == import.Slug),
+        IsNewCategory = import.Report.Category.Length > 0 && !courses.Any(x => x.Category == import.Report.Category)
+    };
+
+    private SaveCourseDto ToSaveCourse(CourseDto course) => new()
+    {
+        Slug = course.Slug,
+        Title = course.Title,
+        Description = course.Description,
+        Category = course.Category,
+        DurationMinutes = course.DurationMinutes,
+        CoverPath = course.CoverPath,
+        Slides = course.Slides,
+        Files = [.. course.Files.Select(x => new SaveCourseFileDto { CoursePath = x.CoursePath, OpenRead = () => courseRepository.OpenRead(x) })]
+    };
+}

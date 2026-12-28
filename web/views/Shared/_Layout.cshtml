@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>@ViewData["Title"] – Ramskov | Academy</title>
     <script src="~/js/theme-init.js" asp-append-version="true"></script>
+    <link rel="icon" href="~/favicon.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
     @await RenderSectionAsync("Styles", required: false)
     <script type="module" src="~/js/theme.js" asp-append-version="true"></script>
@@ -20,6 +21,10 @@
         {
             <nav class="menu" aria-label="Menu">
                 <a asp-controller="Home" asp-action="Index">Kurser</a>
+                @if (User.IsInRole(UserClaimTypes.AdminRole))
+                {
+                    <a asp-controller="CourseAdmin" asp-action="Index">Kursusadministration</a>
+                }
                 @if (User.IsInRole(UserClaimTypes.RootRole))
                 {
                     <a asp-controller="Users" asp-action="Index">Brugere</a>

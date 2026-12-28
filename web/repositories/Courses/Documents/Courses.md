@@ -12,6 +12,7 @@
 | `GetBySlugAsync(string slug)` | Ét kursus med alle slides og filer, eller `null`. |
 | `GetFileAsync(Guid fileId)` | Én fils metadata, eller `null`. |
 | `GetAbsolutePath(CourseFileDto file)` | Filens sti på disken. |
+| `OpenRead(CourseFileDto file)` | Åbner filen. |
 | `CreateAsync(SaveCourseDto dto)` | Opretter et kursus. `false`, hvis ID'et findes. |
 | `ReplaceAsync(SaveCourseDto dto)` | Erstatter alt i et kursus. `false`, hvis det ikke findes. |
 | `DeleteAsync(string slug)` | Sletter kurset og dets filer. `false`, hvis det ikke findes. |

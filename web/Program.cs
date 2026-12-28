@@ -12,8 +12,13 @@ using web.Data;
 using web.Data.Seeds;
 using web.Infrastructure.Authentication;
 using web.Infrastructure.ErrorHandling;
+using web.Infrastructure.Files;
 using web.Infrastructure.Logging;
 using web.Infrastructure.Security;
+using web.Managers.Courses;
+using web.Managers.Courses.Interfaces;
+using web.Repositories.CourseImports;
+using web.Repositories.CourseImports.Interfaces;
 using web.Repositories.Courses;
 using web.Repositories.Courses.Interfaces;
 using web.Repositories.Logs;
@@ -98,16 +103,20 @@ builder.Services.AddAuthorization(options =>
 });
 
 // Repositories
+builder.Services.AddSingleton<AppFileStore>();
 builder.Services.AddScoped<ILogRepository, LogRepository>();
 builder.Services.AddScoped<IUserRepository, UserRepository>();
 builder.Services.AddScoped<ICourseRepository, CourseRepository>();
+builder.Services.AddScoped<ICourseImportRepository, CourseImportRepository>();
 
 // Managers
+builder.Services.AddScoped<ICourseManager, CourseManager>();
 
 // Eksterne services
 
 // Workers
 builder.Services.AddHostedService<LogCleanupWorker>();
+builder.Services.AddHostedService<CourseImportCleanupWorker>();
 
 var app = builder.Build();
 

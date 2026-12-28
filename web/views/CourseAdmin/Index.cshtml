@@ -1,0 +1,132 @@
+@model web.ViewModels.CourseAdmin.IndexCourseAdminViewModel
+@{
+    ViewData["Title"] = "Kursusadministration";
+}
+@section Scripts {
+    <script type="module" src="~/js/course-admin.js" asp-append-version="true"></script>
+}
+<div class="intro">
+    <div>
+        <h1>Kursusadministration</h1>
+        <p>Upload kurser som ZIP, godkend dem, og download eller slet dem, der findes.</p>
+    </div>
+    <a class="button" asp-action="Instructions">Download AI-instruksen</a>
+</div>
+
+@foreach (var message in Model.Messages)
+{
+    <p class="status @message.Kind" role="status">@message.Text</p>
+}
+
+<section class="box wide">
+    <h2>Upload</h2>
+    <form id="uploadForm" class="form upload" asp-action="Upload" method="post" enctype="multipart/form-data" data-max-bytes="@Model.MaxUploadBytes" data-max-size="@Model.MaxUploadSize">
+        <label for="files">ZIP-filer med ét eller flere kurser</label>
+        <div class="upload-row">
+            <input id="files" name="files" type="file" accept=".zip,application/zip" multiple required />
+            <button type="submit" class="primary">Upload</button>
+        </div>
+        <p class="hint">Hvert kursus er en mappe med kursets ID som navn. Højst @Model.MaxUploadSize pr. upload. Intet bliver ændret, før du godkender.</p>
+        <p id="uploadStatus" class="status hidden" role="status"></p>
+    </form>
+</section>
+
+@if (Model.Pending.Count > 0)
+{
+    <div class="section-head">
+        <h2>Venter på godkendelse</h2>
+        @if (Model.NewCount > 0)
+        {
+            <form asp-action="ImportAllNew" method="post">
+                <button type="submit" class="primary">Importér alle nye (@Model.NewCount@(Model.NewWithWarningsCount > 0 ? $", heraf {Model.NewWithWarningsCount} med advarsler" : ""))</button>
+            </form>
+        }
+    </div>
+    <div class="table-wrap section">
+        <table>
+            <thead>
+                <tr><th>Kursus</th><th>Status</th><th>Kontrol</th><th>Uploadet</th><th><span class="sr-only">Handlinger</span></th></tr>
+            </thead>
+            <tbody>
+                @foreach (var course in Model.Pending)
+                {
+                    <tr>
+                        <td><strong>@(course.Title.Length > 0 ? course.Title : course.Slug)</strong><br /><span class="muted small">@course.Slug</span></td>
+                        <td>@(course.Exists ? "Findes allerede" : "Nyt")</td>
+                        <td>
+                            @if (course.ErrorCount > 0)
+                            {
+                                <span class="badge error">@course.ErrorCount fejl</span>
+                            }
+                            else if (course.WarningCount > 0)
+                            {
+                                <span class="badge warn">@course.WarningCount @(course.WarningCount == 1 ? "advarsel" : "advarsler")</span>
+                            }
+                            else
+                            {
+                                <span class="badge good">OK</span>
+                            }
+                        </td>
+                        <td>@course.UploadedAt.ToLocalTime().ToString("g")</td>
+                        <td class="actions">
+                            <a class="button small" asp-action="Details" asp-route-id="@course.Id">@(course.Exists && course.ErrorCount == 0 ? "Se ændringer" : "Se rapport")</a>
+                            @if (course.CanImport)
+                            {
+                                <form asp-action="Import" asp-route-id="@course.Id" method="post"><button type="submit" class="small">Importér</button></form>
+                            }
+                            <form asp-action="Discard" asp-route-id="@course.Id" method="post"><button type="submit" class="small">Kassér</button></form>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+    <p class="hint section-hint">Uploads, der ikke er godkendt efter 24 timer, forsvinder.</p>
+}
+
+<div class="section-head">
+    <h2>Kurser</h2>
+    @if (Model.Courses.Count > 0)
+    {
+        <form id="download" asp-action="Download" method="get" class="button-row">
+            <button type="submit" id="downloadSelected">Download valgte</button>
+            <button type="submit" name="all" value="true">Download alle (@Model.TotalSize)</button>
+        </form>
+    }
+</div>
+@if (Model.Courses.Count == 0)
+{
+    <p class="status">Der er ingen kurser endnu. Upload det første ovenfor.</p>
+}
+else
+{
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th><input id="selectAll" type="checkbox" aria-label="Vælg alle kurser" class="hidden" /></th>
+                    <th>Kursus</th><th>Kategori</th><th>Slides</th><th>Størrelse</th><th>Ændret</th><th><span class="sr-only">Handlinger</span></th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var course in Model.Courses)
+                {
+                    <tr>
+                        <td><input type="checkbox" name="courses" value="@course.Slug" form="download" aria-label="Vælg @course.Title" /></td>
+                        <td><strong>@course.Title</strong><br /><span class="muted small">@course.Slug</span></td>
+                        <td>@course.Category</td>
+                        <td>@course.SlideCount</td>
+                        <td>@course.Size</td>
+                        <td>@course.UpdatedAt.ToLocalTime().ToString("g")</td>
+                        <td class="actions">
+                            <a class="button small" asp-action="Download" asp-route-courses="@course.Slug">Download som ZIP</a>
+                            <form asp-action="Delete" asp-route-id="@course.Slug" method="post" data-confirm="Slet kurset @course.Title med alle slides, materialer og øvelser? Det kan ikke fortrydes. Download det først, hvis du vil have en kopi.">
+                                <button type="submit" class="small danger">Slet</button>
+                            </form>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}

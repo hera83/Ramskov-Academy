@@ -9,6 +9,7 @@ public class WebDbContext(DbContextOptions<WebDbContext> options) : DbContext(op
     public DbSet<Course> Courses => Set<Course>();
     public DbSet<CourseSlide> CourseSlides => Set<CourseSlide>();
     public DbSet<CourseFile> CourseFiles => Set<CourseFile>();
+    public DbSet<CourseImport> CourseImports => Set<CourseImport>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

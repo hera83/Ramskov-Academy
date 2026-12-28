@@ -19,4 +19,9 @@
     <PackageReference Include="Serilog.Sinks.SQLite" Version="7.0.0" />
   </ItemGroup>
 
+  <!-- AI-instruksen, som administratorer kan hente på siden -->
+  <ItemGroup>
+    <EmbeddedResource Include="documents/undervisnings-instructions.md" LogicalName="Documents.undervisnings-instructions.md" />
+  </ItemGroup>
+
 </Project>
