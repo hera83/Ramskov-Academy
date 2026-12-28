@@ -49,6 +49,7 @@ public static class CourseAdminViewModelMapper
                 Added = details.Changes.Added,
                 Changed = details.Changes.Changed,
                 Removed = details.Changes.Removed,
+                LostSlidesCorrectedAt = details.Changes.LostSlidesCorrectedAt,
                 LostDocuments = [.. details.Changes.LostDocuments.OrderBy(x => x.CoursePath, StringComparer.Ordinal)
                     .Select(x => new LostDocumentViewModel { Id = x.Id, Path = x.CoursePath, CorrectedAt = x.CorrectedAt!.Value })]
             }

@@ -20,10 +20,10 @@
 | `CleanupAsync()` | Fjerner uploads over 24 timer og filer uden række. |
 
 ## Hjælpeklasser
-`CoursePackageSplitter` (ZIP → kursusmapper), `CoursePackageParser` (kontrol, fejl og advarsler), `CourseUpgrader` (format 1 → 2: stier, tid og Word → Markdown), `CoursePackageWriter` (kursus eller filer → ZIP), `CourseComparer` (forskelle og rettede dokumenter, der går tabt), `CourseDocumentChecker` (er filen hel og af den rigtige type), `CourseLimits` (grænser).
+`CoursePackageSplitter` (ZIP → kursusmapper), `CoursePackageParser` (kontrol, fejl og advarsler), `CourseUpgrader` (format 1 → 2: stier, tid og Word → Markdown), `CoursePackageWriter` (kursus eller filer → ZIP), `CourseComparer` (forskelle og de rettelser fra kursussiden, der kan gå tabt: `LostDocuments` og `LostSlidesCorrectedAt`), `CourseDocumentChecker` (er filen hel og af den rigtige type), `CourseLimits` (grænser).
 
 ## Faldgruber
 - Filerne i en ZIP kan kun læses, mens `ZipArchive` er åben. `SaveCourseDto.Files` skal derfor bruges inden for samme `using`.
 - `CourseUpgrader` ændrer det `SaveCourseDto`, den får. Den bruges både af parseren og ved opstart, så et kursus bliver ens på begge måder.
 - Word-filer inde i en mappe under `kursister/oevelser/` er arbejdsfiler. De får en Markdown-udgave, men originalen bliver også, fordi en øvelse kan handle om Word.
-- Nye regler skal også stå i `documents/undervisnings-instructions.md`.
+- Nye regler skal også stå i `documents/undervisnings-instructions.md`. Dens eksempler bliver importeret af `CourseAdminTests` og vist af `.tests/browser/instructions.test.mjs`.

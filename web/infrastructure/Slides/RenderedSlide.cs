@@ -14,6 +14,15 @@ public class RenderedSlide
     /// <summary>data-asset, der mangler eller ikke kan vises.</summary>
     public List<string> MissingAssets { get; set; } = [];
 
+    /// <summary>Slidet har både rammer og indhold ved siden af dem. De bliver tegnet oven i hinanden.</summary>
+    public bool HasContentBesideFrames { get; set; }
+
+    /// <summary>En ramme mangler sin plads eller størrelse, eller den er ugyldig.</summary>
+    public bool HasFrameWithoutPlace { get; set; }
+
+    /// <summary>En ramme går ud over kanten af lærredet.</summary>
+    public bool HasFrameOutside { get; set; }
+
     /// <summary>Slidets synlige tekst.</summary>
     public string Text { get; set; } = string.Empty;
 }

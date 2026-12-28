@@ -276,10 +276,14 @@ public static class CoursePackageParser
             warnings.Add($"Slidernes tider er tilsammen {result.Report.PlannedSlideMinutes:0.#} minutter, men kurset varer {course.DurationMinutes}.");
         }
 
+        List<string> beside = [], withoutPlace = [], outside = [];
         foreach (var slide in course.Slides)
         {
             var name = $"Slide {slide.Number}";
             var rendered = SlideRenderer.Render(slide.Html, x => paths.Contains(x) ? x : null);
+            if (rendered.HasContentBesideFrames) beside.Add(slide.Number.ToString());
+            if (rendered.HasFrameWithoutPlace) withoutPlace.Add(slide.Number.ToString());
+            if (rendered.HasFrameOutside) outside.Add(slide.Number.ToString());
             AddList(warnings, $"{name} har indhold, som ikke bliver vist", rendered.Removed);
             AddList(warnings, $"{name} bruger billeder eller video, som mangler eller ikke kan vises", rendered.MissingAssets.Select(x => x.Length == 0 ? "et billede uden data-asset" : x));
             used.UnionWith(rendered.Assets);
@@ -288,6 +292,10 @@ public static class CoursePackageParser
             AddList(warnings, $"{name} henviser til noget, der ikke findes", found.Where(x => x.IsMissing).Select(x => x.Text));
             used.UnionWith(found.Select(x => x.FilePath).OfType<string>());
         }
+
+        AddList(warnings, "Slides med både rammer og indhold uden for rammerne. Det bliver vist oven i hinanden", beside);
+        AddList(warnings, "Slides med rammer uden gyldig data-x, data-y, data-w og data-h", withoutPlace);
+        AddList(warnings, "Slides med rammer, der går ud over kanten på 1280 x 720", outside);
 
         foreach (var file in course.Files.Where(x => CourseFormat.IsDocument(x.CoursePath) && CourseFormat.IsMarkdown(x.CoursePath)))
         {

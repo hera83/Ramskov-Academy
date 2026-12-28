@@ -11,5 +11,8 @@ public class CourseChangesDto
     /// <summary>Dokumenter, der er rettet eller tilføjet på kursussiden, og som uploaden mangler eller har en anden udgave af.</summary>
     public List<CourseFileDto> LostDocuments { get; set; } = [];
 
+    /// <summary>Hvornår slides, noter eller tider sidst blev rettet på kursussiden, når uploaden har andre. Ellers null.</summary>
+    public DateTime? LostSlidesCorrectedAt { get; set; }
+
     public bool IsEmpty => Added.Count + Changed.Count + Removed.Count == 0;
 }

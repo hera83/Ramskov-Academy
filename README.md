@@ -3,10 +3,10 @@
 En lukket hjemmeside til undervisere. Et kursus er en ZIP-fil med slides, noter, materialer og øvelser. Academy viser kurset, og underviseren holder det med slides på én skærm og noter, næste slide og ur på en anden.
 
 - **Alle brugere** kan se og holde kurser og hente materialer.
-- **Administratorer** kan uploade, erstatte, downloade og slette kurser og rette dokumenterne i dem.
+- **Administratorer** kan uploade, erstatte, downloade og slette kurser. De kan også rette slides, noter, tider og dokumenter direkte på siden.
 - **Root** kan det hele og styrer desuden brugerne. Root-koden står i konfigurationen.
 
-Repositoriet har ingen kurser. På siden **Kursusadministration** kan du hente en vejledning til kursusformatet, som du kan give til en AI-chat.
+Repositoriet har ingen kurser. På siden **Kursusadministration** kan du hente en vejledning til kursusformatet, som du kan give til en AI-chat. Slides er HTML, og dokumenterne er Markdown.
 
 Academy er bygget med ASP.NET Core (.NET 10) og gemmer alt i SQLite og på disken. Den kræver ingen andre tjenester.
 

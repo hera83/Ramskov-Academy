@@ -44,7 +44,7 @@ else
     @if (Model.IsUpgraded || Model.ConvertedCount > 0)
     {
         <p class="hint">
-            @if (Model.IsUpgraded) { <text>Kurset er i det gamle format og bliver opgraderet: tiden får sit eget felt på hvert slide, og filerne deles i Kursister og Underviser.</text> }
+            @if (Model.IsUpgraded) { <text>Kurset er i det gamle format og bliver opgraderet: tiden får sit eget felt på hvert slide, og filerne deles i Kursister og Underviser. </text> }
             @if (Model.ConvertedCount > 0) { <text>Word-dokumenter, der er lavet om til Markdown: @Model.ConvertedCount.</text> }
         </p>
     }
@@ -52,6 +52,13 @@ else
 
 @if (Model.Changes is { } changes)
 {
+    @if (changes.LostSlidesCorrectedAt is { } correctedAt)
+    {
+        <div class="status warn">
+            <strong>Slides, noter eller tider, der er rettet på kursussiden, kan gå tabt</strong>
+            <p>Kurset blev sidst rettet på siden @correctedAt.ToLocalTime().ToString("g"), og ZIP-filen har noget andet. Er rettelserne ikke med i ZIP-filen, så <a asp-action="Download" asp-route-courses="@course.Slug">download kurset</a> først, og få ændringerne lavet i den udgave.</p>
+        </div>
+    }
     @if (changes.LostDocuments.Count > 0)
     {
         <div class="status warn">
@@ -97,7 +104,7 @@ else
     }
     else if (course.ErrorCount == 0)
     {
-        <form asp-action="Replace" asp-route-id="@course.Id" method="post" data-confirm="Erstat kurset @course.Slug?@(Model.Changes?.LostDocuments.Count > 0 ? " Rettede dokumenter går tabt." : "") Det nuværende indhold forsvinder og kan ikke hentes tilbage.">
+        <form asp-action="Replace" asp-route-id="@course.Id" method="post" data-confirm="Erstat kurset @course.Slug?@(Model.Changes?.HasLost == true ? " Rettelser fra kursussiden kan gå tabt." : "") Det nuværende indhold forsvinder og kan ikke hentes tilbage.">
             <button type="submit" class="primary">Erstat kurset</button>
         </form>
     }

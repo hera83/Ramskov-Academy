@@ -35,6 +35,9 @@ public static class SlideRenderer
         ["data-h"] = (1, 2560),
         ["data-scale"] = (0.1, 4)
     };
+    private static readonly string[] PlaceNames = ["data-x", "data-y", "data-w", "data-h"];
+    private const double CanvasWidth = 1280;
+    private const double CanvasHeight = 720;
 
     /// <param name="html">Slidets oprindelige HTML.</param>
     /// <param name="assetUrl">Adressen på en fil i kursets assets/, eller null, hvis den ikke findes.</param>
@@ -59,10 +62,26 @@ public static class SlideRenderer
             Write(node, output, text, result, assetUrl, isTop: true);
         }
 
+        CheckFrames(nodes, result);
         result.Html = output.ToString();
         result.Text = text.ToString();
         result.Removed = [.. result.Removed.Distinct()];
         return result;
+    }
+
+    private static bool IsFrame(INode node) => node is IElement element && element.LocalName is not ("img" or "video") && element.ClassList.Contains(FrameClass);
+
+    private static void CheckFrames(IEnumerable<INode> nodes, RenderedSlide result)
+    {
+        var frames = nodes.Where(IsFrame).Cast<IElement>().ToList();
+        result.HasContentBesideFrames = frames.Count > 0 && nodes.Any(x => !IsFrame(x) && (x is IElement || (x is IText && !string.IsNullOrWhiteSpace(x.TextContent))));
+        foreach (var frame in frames)
+        {
+            double[] place = [.. PlaceNames.Select(x => TryReadNumber(frame.GetAttribute(x), FrameNumbers[x], out var number) ? number : double.NaN)];
+            result.HasFrameWithoutPlace |= place.Any(double.IsNaN);
+            // Én pixel er afrunding. En sammenligning med NaN er altid falsk.
+            result.HasFrameOutside |= place[0] < -1 || place[1] < -1 || place[0] + place[2] > CanvasWidth + 1 || place[1] + place[3] > CanvasHeight + 1;
+        }
     }
 
     private static void Write(INode node, StringBuilder output, StringBuilder text, RenderedSlide result, Func<string, string?>? assetUrl, bool isTop = false)
@@ -170,7 +189,7 @@ public static class SlideRenderer
 
     private static void WriteNumber(IAttr attribute, (double Min, double Max) range, StringBuilder output, RenderedSlide result)
     {
-        if (double.TryParse(attribute.Value, NumberStyles.Float, CultureInfo.InvariantCulture, out var number) && number >= range.Min && number <= range.Max)
+        if (TryReadNumber(attribute.Value, range, out var number))
         {
             output.Append(' ').Append(attribute.Name).Append("=\"").Append(number.ToString("0.####", CultureInfo.InvariantCulture)).Append('"');
         }
@@ -179,6 +198,9 @@ public static class SlideRenderer
             result.Removed.Add($"attributten {attribute.Name}=\"{attribute.Value}\"");
         }
     }
+
+    private static bool TryReadNumber(string? value, (double Min, double Max) range, out double number) =>
+        double.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out number) && number >= range.Min && number <= range.Max;
 
     private static void WriteMedia(IElement element, bool isVideo, StringBuilder output, RenderedSlide result, Func<string, string?>? assetUrl)
     {

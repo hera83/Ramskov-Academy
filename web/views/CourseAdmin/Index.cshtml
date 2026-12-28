@@ -8,7 +8,7 @@
 <div class="intro">
     <div>
         <h1>Kursusadministration</h1>
-        <p>Upload kurser som ZIP, godkend dem, og download eller slet dem, der findes.</p>
+        <p>Upload kurser som ZIP, godkend dem, og ret, download eller slet dem, der findes.</p>
     </div>
     <a class="button" asp-action="Instructions">Download AI-instruksen</a>
 </div>
@@ -113,12 +113,13 @@ else
                 {
                     <tr>
                         <td><input type="checkbox" name="courses" value="@course.Slug" form="download" aria-label="Vælg @course.Title" /></td>
-                        <td><strong>@course.Title</strong><br /><span class="muted small">@course.Slug</span></td>
+                        <td><a asp-controller="Courses" asp-action="Details" asp-route-id="@course.Slug"><strong>@course.Title</strong></a><br /><span class="muted small">@course.Slug</span></td>
                         <td>@course.Category</td>
                         <td>@course.SlideCount</td>
                         <td>@course.Size</td>
                         <td>@course.UpdatedAt.ToLocalTime().ToString("g")</td>
                         <td class="actions">
+                            <a class="button small" asp-controller="Courses" asp-action="Details" asp-route-id="@course.Slug" asp-fragment="rediger">Rediger</a>
                             <a class="button small" asp-action="Download" asp-route-courses="@course.Slug">Download som ZIP</a>
                             <form asp-action="Delete" asp-route-id="@course.Slug" method="post" data-confirm="Slet kurset @course.Title med alle slides, materialer og øvelser? Det kan ikke fortrydes. Download det først, hvis du vil have en kopi.">
                                 <button type="submit" class="small danger">Slet</button>

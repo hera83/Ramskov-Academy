@@ -169,3 +169,8 @@ document.addEventListener('course-changed', () => { if (!noteView.isDirty) reloa
 
 drawThumbs();
 show(0);
+// Knappen Rediger i Kursusadministration åbner editoren med det samme.
+if (location.hash === '#rediger') {
+  history.replaceState(null, '', location.pathname);
+  $('openEditor')?.click();
+}

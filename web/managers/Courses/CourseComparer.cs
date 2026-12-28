@@ -15,7 +15,10 @@ public static class CourseComparer
         CompareField("Kategori", current.Category, next.Category, changes);
         CompareField("Varighed", $"{current.DurationMinutes} min.", $"{next.DurationMinutes} min.", changes);
         CompareField("Forside", current.CoverPath ?? "ingen", next.CoverPath ?? "ingen", changes);
-        CompareSlides(current.Slides, next.Slides, changes);
+        if (CompareSlides(current.Slides, next.Slides, changes) || current.DurationMinutes != next.DurationMinutes)
+        {
+            changes.LostSlidesCorrectedAt = current.SlidesCorrectedAt;
+        }
 
         var files = current.Files.ToDictionary(x => x.CoursePath, StringComparer.Ordinal);
         foreach (var file in next.Files)
@@ -56,9 +59,12 @@ public static class CourseComparer
         }
     }
 
-    private static void CompareSlides(List<CourseSlideDto> current, List<CourseSlideDto> next, CourseChangesDto changes)
+    /// <returns>Om noget i de nuværende slides forsvinder eller bliver anderledes. Nye slides tæller ikke med.</returns>
+    private static bool CompareSlides(List<CourseSlideDto> current, List<CourseSlideDto> next, CourseChangesDto changes)
     {
         var old = current.ToDictionary(x => x.FilePath, StringComparer.Ordinal);
+        // Både en anden rækkefølge og et fjernet slide gør de to lister forskellige.
+        var isLost = !current.Select(x => x.FilePath).SequenceEqual(next.Select(x => x.FilePath).Where(old.ContainsKey).ToList());
         foreach (var slide in next)
         {
             var name = $"Slide {slide.Number}: {slide.Title}";
@@ -73,6 +79,7 @@ public static class CourseComparer
             if (before.Title != slide.Title) parts.Add("titel");
             if (before.Notes != slide.Notes) parts.Add("noter");
             if (before.Minutes != slide.Minutes) parts.Add($"tid: {Minutes(before)} → {Minutes(slide)}");
+            isLost |= parts.Count > 0;
             if (before.Number != slide.Number) parts.Add($"flyttet fra nr. {before.Number}");
             if (parts.Count > 0)
             {
@@ -81,6 +88,7 @@ public static class CourseComparer
         }
 
         changes.Removed.AddRange(old.Values.Select(x => $"Slide {x.Number}: {x.Title}"));
+        return isLost;
     }
 
     private static string Minutes(CourseSlideDto slide) => slide.Minutes is { } minutes ? $"{minutes:0.##} min." : "ingen";
