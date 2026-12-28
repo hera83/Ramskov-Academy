@@ -282,22 +282,14 @@ public static class CoursePackageParser
 
     private static bool IsValidWordFile(CoursePackage package, string path)
     {
-        try
+        using var buffer = new MemoryStream();
+        using (var stream = package.OpenRead(path))
         {
-            using var buffer = new MemoryStream();
-            using (var stream = package.OpenRead(path))
-            {
-                stream.CopyTo(buffer);
-            }
+            stream.CopyTo(buffer);
+        }
 
-            buffer.Position = 0;
-            using var word = new ZipArchive(buffer, ZipArchiveMode.Read);
-            return word.GetEntry("[Content_Types].xml") is not null && word.GetEntry("word/document.xml") is not null;
-        }
-        catch (InvalidDataException)
-        {
-            return false;
-        }
+        buffer.Position = 0;
+        return CourseDocumentChecker.IsValid(path, buffer);
     }
 
     private static bool IsReadable(CoursePackage package, string path)

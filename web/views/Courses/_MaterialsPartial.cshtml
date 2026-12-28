@@ -1,6 +1,16 @@
 @model web.ViewModels.Courses.CourseMaterialsViewModel
 <section id="materialer" class="materials" aria-labelledby="materialsTitle">
-    <h2 id="materialsTitle">Materialer</h2>
+    <div class="section-head">
+        <h2 id="materialsTitle">Materialer</h2>
+        @if (User.IsInRole(UserClaimTypes.AdminRole))
+        {
+            <a class="button" asp-controller="CourseDocuments" asp-action="Create" asp-route-id="@Model.Slug">Upload dokument</a>
+        }
+    </div>
+    @if (TempData[web.Controllers.CourseDocumentsController.MessageKey] is string message)
+    {
+        <p class="status good" role="status">@message</p>
+    }
     <div class="material-groups">
         <div class="box wide">
             <h3>Til kursisterne</h3>

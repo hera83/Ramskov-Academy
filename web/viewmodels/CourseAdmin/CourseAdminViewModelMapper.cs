@@ -1,6 +1,7 @@
 using web.Extensions;
 using web.Managers.Courses;
 using web.Managers.Courses.Dtos;
+using web.ViewModels.CourseDocuments;
 
 namespace web.ViewModels.CourseAdmin;
 
@@ -47,12 +48,12 @@ public static class CourseAdminViewModelMapper
             {
                 Added = details.Changes.Added,
                 Changed = details.Changes.Changed,
-                Removed = details.Changes.Removed
+                Removed = details.Changes.Removed,
+                LostDocuments = [.. details.Changes.LostDocuments.OrderBy(x => x.CoursePath, StringComparer.Ordinal)
+                    .Select(x => new LostDocumentViewModel { Id = x.Id, Path = x.CoursePath, CorrectedAt = x.CorrectedAt!.Value })]
             }
         };
     }
-
-    public static CourseUploadDto ToCourseUploadDto(this IFormFile file) => new() { FileName = Path.GetFileName(file.FileName), OpenRead = file.OpenReadStream };
 
     public static List<StatusMessageViewModel> ToStatusMessages(this List<CourseUploadResultDto> results)
     {

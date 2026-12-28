@@ -12,6 +12,10 @@ public interface ICourseManager
     Task<bool> DiscardAsync(Guid importId, CancellationToken cancellationToken = default);
     Task<CourseDownloadDto?> DownloadAsync(IReadOnlyCollection<string>? slugs, CancellationToken cancellationToken = default);
     Task<CourseDownloadDto?> DownloadFolderAsync(string slug, string folder, CancellationToken cancellationToken = default);
+    Task<CourseDocumentDto?> GetDocumentAsync(Guid fileId, CancellationToken cancellationToken = default);
+    Task<AddedCourseDocumentDto> AddDocumentAsync(string slug, bool isExercise, CourseUploadDto upload, Guid? userId, CancellationToken cancellationToken = default);
+    Task<SaveCourseDocumentResult> ReplaceDocumentAsync(Guid fileId, CourseUploadDto upload, Guid? userId, CancellationToken cancellationToken = default);
+    Task<DeleteCourseDocumentResult> DeleteDocumentAsync(Guid fileId, Guid? userId, CancellationToken cancellationToken = default);
     Task<bool> DeleteAsync(string slug, Guid? userId, CancellationToken cancellationToken = default);
     Task CleanupAsync(CancellationToken cancellationToken = default);
 }

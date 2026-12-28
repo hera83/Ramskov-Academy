@@ -60,7 +60,9 @@ public static class CoursesViewModelMapper
         Id = file.Id,
         Label = label,
         FileName = fileName ?? file.OriginalFileName,
-        Size = file.SizeBytes.ToFileSize()
+        Size = file.SizeBytes.ToFileSize(),
+        CorrectedAt = file.CorrectedAt,
+        CanDelete = CourseFormat.CanDelete(file.CoursePath)
     };
 
     private static NotePartViewModel ToNotePartViewModel(this SlideNotePart part, Dictionary<string, Guid> files) => new()

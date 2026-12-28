@@ -30,8 +30,11 @@ public static class CourseMapper
         RelativePath = x.RelativePath,
         ContentType = x.ContentType,
         SizeBytes = x.SizeBytes,
-        CreatedAt = x.CreatedAt
+        CreatedAt = x.CreatedAt,
+        CorrectedAt = x.CorrectedAt
     };
+
+    private static readonly Func<CourseFile, CourseFileDto> CompiledToFileDto = ToFileDtoExpression.Compile();
 
     public static readonly Expression<Func<CourseSlide, CourseSlideDto>> ToSlideDtoExpression = x => new CourseSlideDto
     {
@@ -41,6 +44,8 @@ public static class CourseMapper
         Html = x.Html,
         Notes = x.Notes
     };
+
+    public static CourseFileDto ToDto(this CourseFile entity) => CompiledToFileDto(entity);
 
     public static CourseDto ToDto(this Course entity, List<CourseSlideDto> slides, List<CourseFileDto> files) => new()
     {

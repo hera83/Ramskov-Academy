@@ -15,4 +15,7 @@ public class CourseFile : EntityBase
 
     public string ContentType { get; set; } = string.Empty;
     public long SizeBytes { get; set; }
+
+    /// <summary>Hvornår dokumentet sidst blev uploadet på kursussiden. Null, når det kommer fra kursets ZIP.</summary>
+    public DateTime? CorrectedAt { get; set; }
 }

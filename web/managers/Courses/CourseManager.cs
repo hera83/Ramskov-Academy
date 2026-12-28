@@ -1,4 +1,6 @@
 using System.IO.Compression;
+using web.Data.Models;
+using web.Extensions;
 using web.Infrastructure.Slides;
 using web.Managers.Courses.Dtos;
 using web.Managers.Courses.Interfaces;
@@ -148,6 +150,133 @@ public class CourseManager(
                 }
             }, cancellationToken)
         };
+    }
+
+    public async Task<CourseDocumentDto?> GetDocumentAsync(Guid fileId, CancellationToken cancellationToken = default)
+    {
+        var course = await courseRepository.GetByFileIdAsync(fileId, cancellationToken);
+        var file = course?.Files.FirstOrDefault(x => x.Id == fileId && x.Kind != CourseFileKind.Asset);
+        if (course is null || file is null)
+        {
+            return null;
+        }
+
+        var references = new CourseReferences(course.Files.Select(x => x.CoursePath));
+        return new CourseDocumentDto
+        {
+            CourseSlug = course.Slug,
+            CourseTitle = course.Title,
+            File = file,
+            CanDelete = CourseFormat.CanDelete(file.CoursePath),
+            MentionedOnSlides = [.. course.Slides
+                .Where(x => references.Find(SlideNotes.WithoutUrls(x.Notes)).Concat(references.Find(SlideNotes.WithoutUrls(SlideRenderer.Render(x.Html, _ => null).Text)))
+                    .Any(reference => reference.FilePath == file.CoursePath))
+                .Select(x => x.Number)]
+        };
+    }
+
+    public async Task<AddedCourseDocumentDto> AddDocumentAsync(string slug, bool isExercise, CourseUploadDto upload, Guid? userId, CancellationToken cancellationToken = default)
+    {
+        var course = await courseRepository.GetBySlugAsync(slug, cancellationToken);
+        if (course is null)
+        {
+            return new AddedCourseDocumentDto { Result = SaveCourseDocumentResult.NotFound };
+        }
+
+        if (!CourseDocumentChecker.AllowedExtensions.Contains(Path.GetExtension(upload.FileName), StringComparer.OrdinalIgnoreCase))
+        {
+            return new AddedCourseDocumentDto { Result = SaveCourseDocumentResult.TypeNotAllowed };
+        }
+
+        var name = upload.FileName.ToSafeFileName();
+        if (name.Length == 0)
+        {
+            return new AddedCourseDocumentDto { Result = SaveCourseDocumentResult.InvalidName };
+        }
+
+        // Navnet skal være det eneste i hele kurset. Ellers kan en note, der kun nævner filnavnet, pege på to dokumenter.
+        if (course.Files.FirstOrDefault(x => x.Kind != CourseFileKind.Asset && x.OriginalFileName.Equals(name, StringComparison.OrdinalIgnoreCase)) is { } existing)
+        {
+            return new AddedCourseDocumentDto { Result = SaveCourseDocumentResult.AlreadyExists, File = existing };
+        }
+
+        // Slides og course.json tæller med, så kurset stadig kan uploades igen som ZIP.
+        if (course.Files.Count + course.Slides.Count + 1 >= CourseLimits.MaxFilesPerCourse)
+        {
+            return new AddedCourseDocumentDto { Result = SaveCourseDocumentResult.TooManyFiles };
+        }
+
+        if (Check(name, upload) is { } problem)
+        {
+            return new AddedCourseDocumentDto { Result = problem };
+        }
+
+        var path = (isExercise ? CourseFormat.ExerciseFolder : CourseFormat.MaterialFolder) + name;
+        var file = await courseRepository.AddFileAsync(slug, new SaveCourseFileDto { CoursePath = path, OpenRead = upload.OpenRead }, cancellationToken);
+        if (file is null)
+        {
+            return new AddedCourseDocumentDto { Result = SaveCourseDocumentResult.NotFound };
+        }
+
+        logger.LogInformation("Document {Path} was added to course {Slug} by user {UserId}", path, slug, userId);
+        return new AddedCourseDocumentDto { Result = SaveCourseDocumentResult.Success, File = file };
+    }
+
+    public async Task<SaveCourseDocumentResult> ReplaceDocumentAsync(Guid fileId, CourseUploadDto upload, Guid? userId, CancellationToken cancellationToken = default)
+    {
+        var file = await courseRepository.GetFileAsync(fileId, cancellationToken);
+        if (file is null || file.Kind == CourseFileKind.Asset)
+        {
+            return SaveCourseDocumentResult.NotFound;
+        }
+
+        if (!Path.GetExtension(upload.FileName).Equals(Path.GetExtension(file.CoursePath), StringComparison.OrdinalIgnoreCase))
+        {
+            return SaveCourseDocumentResult.DifferentType;
+        }
+
+        if (Check(file.OriginalFileName, upload) is { } problem)
+        {
+            return problem;
+        }
+
+        if (await courseRepository.ReplaceFileAsync(fileId, upload.OpenRead, cancellationToken) is null)
+        {
+            return SaveCourseDocumentResult.NotFound;
+        }
+
+        logger.LogInformation("Document {FileId} ({Path}) was replaced by user {UserId}", fileId, file.CoursePath, userId);
+        return SaveCourseDocumentResult.Success;
+    }
+
+    public async Task<DeleteCourseDocumentResult> DeleteDocumentAsync(Guid fileId, Guid? userId, CancellationToken cancellationToken = default)
+    {
+        var file = await courseRepository.GetFileAsync(fileId, cancellationToken);
+        if (file is null || file.Kind == CourseFileKind.Asset)
+        {
+            return DeleteCourseDocumentResult.NotFound;
+        }
+
+        if (!CourseFormat.CanDelete(file.CoursePath))
+        {
+            return DeleteCourseDocumentResult.NotAllowed;
+        }
+
+        if (!await courseRepository.DeleteFileAsync(fileId, cancellationToken))
+        {
+            return DeleteCourseDocumentResult.NotFound;
+        }
+
+        logger.LogInformation("Document {FileId} ({Path}) was deleted by user {UserId}", fileId, file.CoursePath, userId);
+        return DeleteCourseDocumentResult.Success;
+    }
+
+    private static SaveCourseDocumentResult? Check(string fileName, CourseUploadDto upload)
+    {
+        using var stream = upload.OpenRead();
+        return stream.Length == 0 ? SaveCourseDocumentResult.Empty
+            : stream.Length > CourseLimits.MaxDocumentBytes ? SaveCourseDocumentResult.TooLarge
+            : CourseDocumentChecker.IsValid(fileName, stream) ? null : SaveCourseDocumentResult.Invalid;
     }
 
     private static async Task<Stream> CreateZipAsync(Func<ZipArchive, Task> write, CancellationToken cancellationToken)

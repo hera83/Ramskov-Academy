@@ -1,0 +1,7 @@
+@model web.ViewModels.CourseDocuments.CourseDocumentViewModel
+<p>Kursus: <strong>@Model.CourseTitle</strong></p>
+<p>
+    Dokument: <strong>@Model.FileName</strong>
+    <span class="file-info">@Model.Size, fra @Model.ChangedAt.ToLocalTime().ToString("g")</span>
+</p>
+<p><a class="button" asp-controller="Courses" asp-action="Download" asp-route-id="@Model.Id">Hent det nuværende dokument</a></p>

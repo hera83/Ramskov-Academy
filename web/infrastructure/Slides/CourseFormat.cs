@@ -73,6 +73,10 @@ public static partial class CourseFormat
     public static string? ExerciseFolderOf(string path) =>
         KindOf(path) == CourseFileKind.ExerciseFile ? path[..path.IndexOf('/', ExerciseFolder.Length)] : null;
 
+    /// <summary>Dokumenter, der kan slettes ét for ét. Formatet kræver de to faste, og filer i en øvelsesmappe hører sammen.</summary>
+    public static bool CanDelete(string path) =>
+        KindOf(path) is CourseFileKind.Material or CourseFileKind.Exercise && path is not (StudentMaterial or InstructorGuide);
+
     [GeneratedRegex(@"\A[a-z0-9]+(?:-[a-z0-9]+)*\z")]
     private static partial Regex SlugRegex();
 

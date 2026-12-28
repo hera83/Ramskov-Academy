@@ -10,7 +10,7 @@
     }
     @if (Model.StatusCode == 413)
     {
-        <p>Filerne er for store. Del dem i flere uploads.</p>
+        <p>Det, du uploadede, er for stort. Del kurser i flere uploads. Et enkelt dokument må højst fylde @(web.Managers.Courses.CourseLimits.MaxDocumentBytes / 1024 / 1024) MB.</p>
     }
     <p>Statuskode @Model.StatusCode.</p>
     <p><a class="button" asp-controller="Home" asp-action="Index">Til forsiden</a></p>

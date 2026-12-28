@@ -38,6 +38,8 @@ public class CoursesController(ICourseRepository courseRepository, ICourseManage
     public async Task<IActionResult> Download(Guid id, CancellationToken cancellationToken)
     {
         var file = await courseRepository.GetFileAsync(id, cancellationToken);
+        // Et dokument kan blive erstattet, så browseren skal altid spørge, om det er ændret.
+        Response.Headers.CacheControl = "private, no-cache";
         return file is null
             ? NotFound()
             : PhysicalFile(courseRepository.GetAbsolutePath(file), file.ContentType, file.OriginalFileName, enableRangeProcessing: true);

@@ -1,0 +1,17 @@
+@model web.ViewModels.CourseDocuments.CourseDocumentViewModel
+@{
+    ViewData["Title"] = "Slet dokument";
+}
+<section class="box">
+    <h1>Slet dokument</h1>
+    <partial name="_DocumentPartial" model="Model" />
+    @if (Model.MentionedOn.Length > 0)
+    {
+        <p class="status warn">Dokumentet er nævnt på @Model.MentionedOn. Teksten bliver stående, men linket forsvinder.</p>
+    }
+    <p>Det kan ikke fortrydes. Hent dokumentet først, hvis du vil have en kopi.</p>
+    <form asp-action="Delete" asp-route-id="@Model.Id" method="post" class="form-actions">
+        <a class="button" asp-controller="Courses" asp-action="Details" asp-route-id="@Model.CourseSlug" asp-fragment="materialer">Annullér</a>
+        <button type="submit" class="danger">Slet</button>
+    </form>
+</section>

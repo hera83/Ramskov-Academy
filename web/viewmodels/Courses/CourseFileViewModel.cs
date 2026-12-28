@@ -9,4 +9,9 @@ public class CourseFileViewModel
 
     public string FileName { get; set; } = string.Empty;
     public string Size { get; set; } = string.Empty;
+
+    /// <summary>Hvornår dokumentet blev rettet eller tilføjet på kursussiden. Null, når det kommer fra kursets ZIP.</summary>
+    public DateTime? CorrectedAt { get; set; }
+
+    public bool CanDelete { get; set; }
 }

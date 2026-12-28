@@ -8,6 +8,9 @@ public static class CourseLimits
     /// <summary>Højst udpakket pr. ZIP.</summary>
     public const long MaxUnpackedBytes = 2L * 1024 * 1024 * 1024;
 
+    /// <summary>Højst for ét dokument, der uploades på kursussiden.</summary>
+    public const long MaxDocumentBytes = 50L * 1024 * 1024;
+
     public const int MaxFilesPerCourse = 2000;
     public const int MaxManifestBytes = 10 * 1024 * 1024;
     public const int MaxSlideBytes = 1024 * 1024;

@@ -1,0 +1,32 @@
+@model web.ViewModels.CourseDocuments.CreateCourseDocumentsViewModel
+@{
+    ViewData["Title"] = "Upload dokument";
+}
+@section Scripts {
+    <script type="module" src="~/js/document-upload.js" asp-append-version="true"></script>
+}
+<section class="box">
+    <h1>Upload dokument</h1>
+    <p>Kursus: <strong>@Model.CourseTitle</strong></p>
+    <form id="documentForm" class="form" asp-action="Create" asp-route-id="@Model.CourseSlug" method="post" enctype="multipart/form-data">
+        <label asp-for="File"></label>
+        <input asp-for="File" accept="@Model.Accept" required data-max-bytes="@web.Managers.Courses.CourseLimits.MaxDocumentBytes" />
+        <span asp-validation-for="File"></span>
+        @if (Model.ExistingId is { } existingId)
+        {
+            <p><a asp-action="Replace" asp-route-id="@existingId">Erstat det dokument, der findes</a></p>
+        }
+        <p class="hint">Word, Excel, PowerPoint, PDF eller tekst. Navnet får små bogstaver og bindestreger, fx oevelse-6-prompts.docx.</p>
+
+        <label asp-for="IsExercise"></label>
+        <select asp-for="IsExercise">
+            <option value="false">Andre dokumenter: ikke til uddeling</option>
+            <option value="true">Til kursisterne: et øvelsesark</option>
+        </select>
+
+        <div class="form-actions">
+            <a class="button" asp-controller="Courses" asp-action="Details" asp-route-id="@Model.CourseSlug" asp-fragment="materialer">Annullér</a>
+            <button type="submit" class="primary">Upload</button>
+        </div>
+    </form>
+</section>

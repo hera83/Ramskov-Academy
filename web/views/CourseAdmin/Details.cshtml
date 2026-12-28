@@ -46,6 +46,19 @@ else
 
 @if (Model.Changes is { } changes)
 {
+    @if (changes.LostDocuments.Count > 0)
+    {
+        <div class="status warn">
+            <strong>Dokumenter, der er rettet eller uploadet på kursussiden, går tabt</strong>
+            <p>ZIP-filen mangler dem eller har en anden udgave. Hent dem først, og læg dem i kursusmappen, hvis de skal bevares.</p>
+            <ul>
+                @foreach (var document in changes.LostDocuments)
+                {
+                    <li><a asp-controller="Courses" asp-action="Download" asp-route-id="@document.Id">@document.Path</a>, opdateret @document.CorrectedAt.ToLocalTime().ToString("g")</li>
+                }
+            </ul>
+        </div>
+    }
     <section class="box wide">
         <h2>Ændringer i forhold til det nuværende kursus</h2>
         @if (changes.IsEmpty)
@@ -78,7 +91,7 @@ else
     }
     else if (course.ErrorCount == 0)
     {
-        <form asp-action="Replace" asp-route-id="@course.Id" method="post" data-confirm="Erstat kurset @course.Slug? Det nuværende indhold forsvinder og kan ikke hentes tilbage.">
+        <form asp-action="Replace" asp-route-id="@course.Id" method="post" data-confirm="Erstat kurset @course.Slug?@(Model.Changes?.LostDocuments.Count > 0 ? " Rettede dokumenter går tabt." : "") Det nuværende indhold forsvinder og kan ikke hentes tilbage.">
             <button type="submit" class="primary">Erstat kurset</button>
         </form>
     }

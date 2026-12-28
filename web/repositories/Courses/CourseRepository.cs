@@ -49,6 +49,12 @@ public class CourseRepository(WebDbContext dbContext, AppFileStore fileStore) : 
             .Select(CourseMapper.ToFileDtoExpression)
             .FirstOrDefaultAsync(cancellationToken);
 
+    public async Task<CourseDto?> GetByFileIdAsync(Guid fileId, CancellationToken cancellationToken = default)
+    {
+        var slug = await dbContext.Courses.Where(x => x.Files.Any(f => f.Id == fileId)).Select(x => x.Slug).FirstOrDefaultAsync(cancellationToken);
+        return slug is null ? null : await GetBySlugAsync(slug, cancellationToken);
+    }
+
     public string GetAbsolutePath(CourseFileDto file) => fileStore.AbsolutePath(file.RelativePath);
 
     public Stream OpenRead(CourseFileDto file) => fileStore.OpenRead(file.RelativePath);
@@ -93,6 +99,66 @@ public class CourseRepository(WebDbContext dbContext, AppFileStore fileStore) : 
 
         await transaction.CommitAsync(cancellationToken);
         fileStore.Delete(oldFiles);
+        return true;
+    }
+
+    public async Task<CourseFileDto?> AddFileAsync(string slug, SaveCourseFileDto file, CancellationToken cancellationToken = default)
+    {
+        var course = await dbContext.Courses.FirstOrDefaultAsync(x => x.Slug == slug, cancellationToken);
+        if (course is null || await dbContext.CourseFiles.AnyAsync(x => x.CourseId == course.Id && x.CoursePath == file.CoursePath, cancellationToken))
+        {
+            return null;
+        }
+
+        List<string> written = [];
+        return await SaveFileAsync(course, written, async () =>
+        {
+            var entity = await WriteFileAsync(file, course.Id, written, cancellationToken);
+            entity.CorrectedAt = DateTime.UtcNow;
+            dbContext.CourseFiles.Add(entity);
+            return entity;
+        }, cancellationToken);
+    }
+
+    public async Task<CourseFileDto?> ReplaceFileAsync(Guid fileId, Func<Stream> openRead, CancellationToken cancellationToken = default)
+    {
+        var entity = await dbContext.CourseFiles.FirstOrDefaultAsync(x => x.Id == fileId, cancellationToken);
+        if (entity is null)
+        {
+            return null;
+        }
+
+        var course = await dbContext.Courses.FirstAsync(x => x.Id == entity.CourseId, cancellationToken);
+        var oldPath = entity.RelativePath;
+        List<string> written = [];
+        var saved = await SaveFileAsync(course, written, async () =>
+        {
+            // Rækken beholder sit id, så links til dokumentet stadig virker.
+            var next = await WriteFileAsync(new SaveCourseFileDto { CoursePath = entity.CoursePath, OpenRead = openRead }, course.Id, written, cancellationToken);
+            entity.RelativePath = next.RelativePath;
+            entity.SizeBytes = next.SizeBytes;
+            entity.CorrectedAt = DateTime.UtcNow;
+            return entity;
+        }, cancellationToken);
+        fileStore.Delete([oldPath]);
+        return saved;
+    }
+
+    public async Task<bool> DeleteFileAsync(Guid fileId, CancellationToken cancellationToken = default)
+    {
+        var entity = await dbContext.CourseFiles.FirstOrDefaultAsync(x => x.Id == fileId, cancellationToken);
+        if (entity is null)
+        {
+            return false;
+        }
+
+        var course = await dbContext.Courses.FirstAsync(x => x.Id == entity.CourseId, cancellationToken);
+        await SaveFileAsync(course, [], () =>
+        {
+            dbContext.CourseFiles.Remove(entity);
+            return Task.FromResult(entity);
+        }, cancellationToken);
+        fileStore.Delete([entity.RelativePath]);
         return true;
     }
 
@@ -141,6 +207,24 @@ public class CourseRepository(WebDbContext dbContext, AppFileStore fileStore) : 
         }
 
         fileStore.Delete(oldFiles);
+    }
+
+    // Gemmer én ændret fil og kursets UpdatedAt. Går det galt, fjernes den nye fil igen.
+    private async Task<CourseFileDto> SaveFileAsync(Course course, List<string> written, Func<Task<CourseFile>> change, CancellationToken cancellationToken)
+    {
+        try
+        {
+            var entity = await change();
+            dbContext.Entry(course).State = EntityState.Modified;
+            await dbContext.SaveChangesAsync(cancellationToken);
+            return entity.ToDto();
+        }
+        catch
+        {
+            dbContext.ChangeTracker.Clear();
+            fileStore.Delete(written);
+            throw;
+        }
     }
 
     private async Task<CourseFile> WriteFileAsync(SaveCourseFileDto file, Guid courseId, List<string> written, CancellationToken cancellationToken)

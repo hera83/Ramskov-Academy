@@ -27,11 +27,25 @@ public static class CourseComparer
             else if (!await SameContentAsync(() => openCurrent(old), file.OpenRead, cancellationToken))
             {
                 changes.Changed.Add(file.CoursePath);
+                AddLost(old, changes);
             }
         }
 
         changes.Removed.AddRange(files.Keys);
+        foreach (var file in files.Values)
+        {
+            AddLost(file, changes);
+        }
+
         return changes;
+    }
+
+    private static void AddLost(CourseFileDto file, CourseChangesDto changes)
+    {
+        if (file.CorrectedAt is not null)
+        {
+            changes.LostDocuments.Add(file);
+        }
     }
 
     private static void CompareField(string label, string current, string next, CourseChangesDto changes)

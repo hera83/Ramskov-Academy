@@ -91,6 +91,7 @@ a.account-name:hover { color: var(--accent); text-decoration: underline; }
 .status.warn { border-left-color: var(--warn); }
 .status.error { border-left-color: var(--bad); }
 .status ul { margin: 4px 0 0; padding-left: 20px; }
+.status p { margin: 4px 0 0; }
 
 /* Formularer */
 .form label { display: block; margin: 16px 0 5px; font-weight: 600; }
@@ -174,7 +175,6 @@ input[type=checkbox] { width: 18px; height: 18px; accent-color: #245b96; margin:
 
 /* Materialer */
 .materials { margin-top: 40px; scroll-margin-top: 20px; }
-.materials h2 { font-size: 22px; letter-spacing: -.4px; margin: 0 0 12px; }
 .material-groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px; align-items: start; }
 .material-groups .box { margin: 0; padding: 22px; }
 .material-groups h3 { font-size: 17px; margin: 0 0 6px; }
@@ -185,6 +185,9 @@ input[type=checkbox] { width: 18px; height: 18px; accent-color: #245b96; margin:
 .file-info { display: block; color: var(--muted); font-size: 13px; }
 .files details { margin-top: 6px; }
 .files summary { cursor: pointer; font-size: 13px; color: var(--accent); width: fit-content; }
+.files li:has(> .file-actions) { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 12px; }
+.file-actions { grid-area: 1 / 2 / span 2; align-self: center; display: flex; gap: 6px; }
+.files .file-actions a { font-size: 13px; padding: 3px 9px; }
 .files .files { padding-left: 14px; margin-top: 4px; border-left: 2px solid var(--line); }
 
 /* Fuld skærm på én skærm */

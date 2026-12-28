@@ -1,6 +1,6 @@
 namespace web.Managers.Courses.Dtos;
 
-/// <summary>Én uploadet ZIP-fil.</summary>
+/// <summary>Én uploadet fil: en ZIP med kurser eller et dokument.</summary>
 public class CourseUploadDto
 {
     public string FileName { get; set; } = string.Empty;

@@ -8,6 +8,7 @@ using web.Managers.Courses;
 using web.Managers.Courses.Dtos;
 using web.Managers.Courses.Interfaces;
 using web.ViewModels.CourseAdmin;
+using web.ViewModels.CourseDocuments;
 
 namespace web.Controllers;
 

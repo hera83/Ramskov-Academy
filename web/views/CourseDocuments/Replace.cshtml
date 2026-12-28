@@ -1,0 +1,22 @@
+@model web.ViewModels.CourseDocuments.ReplaceCourseDocumentsViewModel
+@{
+    ViewData["Title"] = "Erstat dokument";
+}
+@section Scripts {
+    <script type="module" src="~/js/document-upload.js" asp-append-version="true"></script>
+}
+<section class="box">
+    <h1>Erstat dokument</h1>
+    <partial name="_DocumentPartial" model="Model.Document" />
+    <form id="documentForm" class="form" asp-action="Replace" asp-route-id="@Model.Document.Id" method="post" enctype="multipart/form-data">
+        <label asp-for="File"></label>
+        <input asp-for="File" accept="@Model.Document.Extension" required data-max-bytes="@web.Managers.Courses.CourseLimits.MaxDocumentBytes" />
+        <span asp-validation-for="File"></span>
+        <p class="hint">Dokumentet beholder navnet @Model.Document.FileName, uanset hvad din fil hedder. Det gamle forsvinder, så hent det først, hvis du vil have en kopi.</p>
+
+        <div class="form-actions">
+            <a class="button" asp-controller="Courses" asp-action="Details" asp-route-id="@Model.Document.CourseSlug" asp-fragment="materialer">Annullér</a>
+            <button type="submit" class="primary">Erstat</button>
+        </div>
+    </form>
+</section>
