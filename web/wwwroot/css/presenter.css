@@ -22,13 +22,11 @@
 .p-label { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); min-height: 20px; }
 .p-label strong { color: var(--ink); }
 .p-label > span { flex: none; max-width: 65%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.p-move { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-.p-move button { flex: 1; }
+.p-move { display: flex; justify-content: center; gap: 8px; }
 .p-end { border: 1px dashed var(--line); border-radius: 9px; padding: 24px; text-align: center; color: var(--muted); }
 .p-ready { margin: 0; font-size: 13px; color: var(--muted); }
 .p-ready.bad { color: var(--bad); }
 .p-notes, .p-times { background: var(--surface); border: 1px solid var(--line); border-radius: 11px; padding: 13px 16px; }
-.p-notes .p-label button { padding: 3px 10px; font-size: 13px; }
 .p-text { white-space: pre-wrap; overflow: auto; margin: 9px 0 0; line-height: 1.5; flex: 1; overflow-wrap: anywhere; }
 .p-list { list-style: none; margin: 9px 0 0; padding: 0; overflow: auto; flex: 1; }
 .p-list button { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; gap: 7px; width: 100%; border: 0; background: transparent; padding: 6px 5px; font-size: 13px; font-weight: 500; text-align: left; font-variant-numeric: tabular-nums; }

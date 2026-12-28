@@ -16,7 +16,7 @@
         <p>Der er ingen kurser endnu.</p>
         @if (User.IsInRole(UserClaimTypes.AdminRole))
         {
-            <a class="button primary" asp-controller="CourseAdmin" asp-action="Index">Upload kurser</a>
+            <a class="button icon-button primary" asp-controller="CourseAdmin" asp-action="Index" aria-label="Upload kurser" title="Upload kurser"><partial name="_IconPartial" model="@("upload")" /></a>
         }
     </div>
 }
@@ -54,8 +54,10 @@ else
                     <span class="category">@course.Category</span>
                     <h2>@course.Title</h2>
                     <p>@course.Description</p>
-                    <div class="card-meta"><span>@course.SlideCount @(course.SlideCount == 1 ? "slide" : "slides")</span><span>@course.DurationMinutes min.</span></div>
-                    <a class="button primary" asp-controller="Courses" asp-action="Details" asp-route-id="@course.Slug" aria-label="Åbn kursus: @course.Title">Åbn kursus</a>
+                    <div class="card-meta">
+                        <span>@course.SlideCount @(course.SlideCount == 1 ? "slide" : "slides")</span><span>@course.DurationMinutes min.</span>
+                        <a class="button icon-button primary" asp-controller="Courses" asp-action="Details" asp-route-id="@course.Slug" aria-label="Åbn kursus: @course.Title" title="Åbn kursus"><partial name="_IconPartial" model="@("open")" /></a>
+                    </div>
                 </div>
             </article>
         }

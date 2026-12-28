@@ -23,8 +23,8 @@
         <partial name="~/views/Users/_RoleFieldPartial.cshtml" model="Model.IsAdmin" />
 
         <div class="form-actions">
-            <a class="button" asp-action="Index">Annullér</a>
-            <button type="submit" class="primary">Opret</button>
+            <a class="button icon-button" asp-action="Index" aria-label="Annullér" title="Annullér"><partial name="_IconPartial" model="@("cancel")" /></a>
+            <button type="submit" class="icon-button primary" aria-label="Opret" title="Opret"><partial name="_IconPartial" model="@("save")" /></button>
         </div>
     </form>
 </section>

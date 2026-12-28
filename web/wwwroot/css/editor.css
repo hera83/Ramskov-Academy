@@ -16,14 +16,10 @@ html:has(.editor[open]) { overflow: hidden; }
 .e-status.bad { color: var(--bad); }
 #eSize { width: 68px; }
 #eAlt { width: 230px; }
-.e-lines { display: block; width: 16px; height: 13px; background: linear-gradient(currentColor 0 0) 0 0 / 100% 2px no-repeat, linear-gradient(currentColor 0 0) 0 5px / 60% 2px no-repeat, linear-gradient(currentColor 0 0) 0 10px / 100% 2px no-repeat; margin: 4px 0; }
-.e-lines.center { background-position: 0 0, 50% 5px, 0 10px; }
-.e-lines.right { background-position: 0 0, 100% 5px, 0 10px; }
 
 .e-body { display: grid; grid-template-columns: 250px minmax(0, 1fr); min-height: 0; }
 .e-slides { display: flex; flex-direction: column; min-height: 0; background: var(--surface); border-right: 1px solid var(--line); }
 .e-slide-actions { display: flex; flex-wrap: wrap; gap: 5px; padding: 10px 12px; border-bottom: 1px solid var(--line); }
-#eNew { flex-basis: 100%; }
 .e-thumbs { overflow-y: auto; padding: 10px 12px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; align-content: start; }
 .e-thumbs .thumb.drop-before { box-shadow: 0 -4px 0 -1px var(--accent); }
 .e-thumbs .thumb.drop-after { box-shadow: 0 4px 0 -1px var(--accent); }

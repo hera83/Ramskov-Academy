@@ -5,6 +5,7 @@ import { ask, confirmed } from './dialogs.js';
 import { createCanvas, isMedia, isText } from './editor-canvas.js';
 import * as text from './editor-text.js';
 import { move } from './frames.js';
+import { iconButton } from './icons.js';
 
 const $ = id => document.getElementById(id);
 const maxHistory = 100;
@@ -291,7 +292,7 @@ export function createEditor(course, reload) {
   function chooseLayout() {
     const dialog = el('dialog', 'e-assets');
     const head = el('div', 'dialog-head');
-    const close = el('button', '', '✕');
+    const close = iconButton('cancel', 'Luk', 'quiet');
     const choices = el('div', 'e-asset-list');
     const buttons = Object.entries(layouts).map(([name, html]) => {
       const button = el('button');
@@ -306,8 +307,6 @@ export function createEditor(course, reload) {
       });
       return button;
     });
-    close.type = 'button';
-    close.setAttribute('aria-label', 'Luk');
     close.addEventListener('click', () => dialog.close());
     head.append(el('h2', '', 'Vælg et layout'), close);
     choices.append(...buttons);
@@ -621,7 +620,7 @@ export function createEditor(course, reload) {
     if (isDirty()) {
       const answer = await ask({
         title: 'Vil du gemme dine ændringer?', text: 'Slides er ændret, men ikke gemt.',
-        choices: [{ value: 'drop', label: 'Kassér', kind: 'danger' }, { value: 'save', label: 'Gem', kind: 'primary' }],
+        choices: [{ value: 'drop', label: 'Kassér', kind: 'danger' }, { value: 'save', label: 'Gem', kind: 'primary', icon: 'save' }],
       });
       if (!answer || (answer.choice === 'save' && !await save())) return;
     }

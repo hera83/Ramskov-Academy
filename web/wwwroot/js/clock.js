@@ -108,7 +108,7 @@ export class CourseClock {
       finish: clock(this.now() + this.remaining),
       elapsed: `${timeText(sum(used) + breakUsed)} af ${timeText(sum(planned) + breakPlan)}`,
       pause: `${timeText(breakUsed)} af ${timeText(breakPlan)}`,
-      run: !started ? '▶ Start uret' : paused ? '▶ Fortsæt' : '⏸ Pause',
+      run: !started ? 'Start uret' : paused ? 'Fortsæt' : 'Pause',
       // Pr. slide: balancen, når slidet er passeret eller overskredet, ellers den planlagte tid
       slides: planned.map((plan, i) => {
         const saved = this.balanceOf(i);

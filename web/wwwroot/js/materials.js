@@ -3,6 +3,7 @@ import { request } from './api.js';
 import { el } from './deck.js';
 import { ask, confirmed } from './dialogs.js';
 import './document.js';
+import { iconButton } from './icons.js';
 
 const $ = id => document.getElementById(id);
 const dialog = $('materials');
@@ -34,9 +35,16 @@ function say(text, kind = '') {
   status.className = `status ${text ? kind : 'hidden'}`;
 }
 
-function button(text, action, className = 'small') {
+/** En knap, hvor teksten er selve indholdet: et navn, en sti, en kolonne eller et punkt i en menu. */
+function textButton(text, action, className) {
   const node = el('button', className, text);
   node.type = 'button';
+  node.addEventListener('click', action);
+  return node;
+}
+
+function button(icon, label, action, className = 'small') {
+  const node = iconButton(icon, label, className);
   node.addEventListener('click', action);
   return node;
 }
@@ -95,16 +103,16 @@ function toolbar(section) {
   const bar = el('div', 'material-tools');
   const paths = [...section.selected];
   if (paths.length) {
-    bar.append(el('strong', '', `${paths.length} valgt`), button('Download', () => download(paths)));
+    bar.append(el('strong', '', `${paths.length} valgt`), button('download', 'Download', () => download(paths)));
     if (canEdit) {
-      if (paths.length === 1) bar.append(button('Omdøb', () => rename(paths[0])));
-      bar.append(button('Flyt', () => move(paths)), button('Slet', () => remove(paths), 'small danger'));
+      if (paths.length === 1) bar.append(button('rename', 'Omdøb', () => rename(paths[0])));
+      bar.append(button('move', 'Flyt', () => move(paths)), button('delete', 'Slet', () => remove(paths), 'small danger'));
     }
-    bar.append(button('Fjern markering', () => { section.selected.clear(); render(section); }));
+    bar.append(button('deselect', 'Fjern markering', () => { section.selected.clear(); render(section); }));
   } else if (canEdit) {
     bar.append(
-      button('Upload', async () => upload(section.folder, await pick(true))),
-      button('Ny mappe', () => createFolder(section.folder)));
+      button('upload', 'Upload', async () => upload(section.folder, await pick(true))),
+      button('folder-add', 'Ny mappe', () => createFolder(section.folder)));
     bar.append(el('span', 'hint drag-hint', 'eller træk filer hertil'));
   }
   return bar;
@@ -117,7 +125,7 @@ function crumbs(section) {
   parts.forEach((_, i) => {
     const path = parts.slice(0, i + 1).join('/');
     if (i) nav.append(el('span', 'muted', '›'));
-    const crumb = button(titleOf(path), () => go(section, path), 'link');
+    const crumb = textButton(titleOf(path), () => go(section, path), 'link');
     crumb.dataset.focus = `crumb:${path}`;
     if (i === parts.length - 1) crumb.setAttribute('aria-current', 'true');
     dropTarget(crumb, () => path);
@@ -136,7 +144,7 @@ function go(section, folder) {
 function list(section) {
   const items = sorted(section);
   if (!items.length) {
-    return el('p', 'empty', canEdit ? 'Mappen er tom. Træk filer hertil, eller klik på Upload.' : section.folder === section.root ? 'Der er ingen filer her.' : 'Mappen er tom.');
+    return el('p', 'empty', canEdit ? 'Mappen er tom. Træk filer hertil, eller klik på Upload (pil op).' : section.folder === section.root ? 'Der er ingen filer her.' : 'Mappen er tom.');
   }
 
   const table = el('table', 'file-list');
@@ -150,7 +158,7 @@ function list(section) {
   head.append(cell('th', 'pick', all));
   for (const [key, text, className] of [['name', 'Navn', 'name'], ['changedAt', 'Ændret', 'changed'], ['sizeBytes', 'Størrelse', 'size']]) {
     const isSorted = section.sort === key;
-    const sort = button(`${text}${isSorted ? section.descending ? ' ↓' : ' ↑' : ''}`, () => {
+    const sort = textButton(`${text}${isSorted ? section.descending ? ' ↓' : ' ↑' : ''}`, () => {
       section.descending = isSorted && !section.descending;
       section.sort = key;
       render(section);
@@ -198,7 +206,7 @@ function row(section, item) {
 
   let open;
   if (item.isFolder) {
-    open = button(name, () => go(section, item.path), 'link');
+    open = textButton(name, () => go(section, item.path), 'link');
   } else {
     open = el('a', '', name);
     open.href = fileUrl(item.id);
@@ -213,8 +221,7 @@ function row(section, item) {
   icon.setAttribute('aria-hidden', 'true');
   const changed = cell('td', 'changed', item.changedAt ? date.format(new Date(item.changedAt)) : '');
   if (item.changedAt) changed.title = dateTime.format(new Date(item.changedAt));
-  const more = button('⋯', () => menu(more, section, item), 'icon-button');
-  more.setAttribute('aria-label', `Handlinger for ${name}`);
+  const more = button('more', `Handlinger for ${name}`, () => menu(more, section, item), 'small quiet');
   more.setAttribute('aria-haspopup', 'menu');
   more.dataset.focus = `more:${item.path}`;
   node.append(cell('td', 'pick', box), cell('td', 'name', cell('div', 'file-name', icon, open)), changed,
@@ -241,7 +248,7 @@ function menu(anchor, section, item) {
   node.popover = 'auto';
   node.setAttribute('role', 'menu');
   const add = (text, action, className = '') => {
-    const option = button(text, () => { node.hidePopover(); action(); }, className);
+    const option = textButton(text, () => { node.hidePopover(); action(); }, className);
     option.setAttribute('role', 'menuitem');
     node.append(option);
   };
@@ -379,7 +386,7 @@ const upload = (folder, files) => run(async () => {
 });
 
 async function createFolder(folder) {
-  const answer = await ask({ title: 'Ny mappe', input: { label: `Navn på mappen i ${titleOf(folder)}` }, choices: [{ value: 'ok', label: 'Opret' }] });
+  const answer = await ask({ title: 'Ny mappe', input: { label: `Navn på mappen i ${titleOf(folder)}` }, choices: [{ value: 'ok', label: 'Opret', icon: 'check' }] });
   if (answer) change('CreateFolder', { folder, name: answer.text });
 }
 
@@ -390,7 +397,7 @@ async function rename(path) {
   const answer = await ask({
     title: `Omdøb ${isFolder ? 'mappen' : 'filen'}`,
     input: { label: 'Navn', value: name, selectTo: name.length - extension.length },
-    choices: [{ value: 'ok', label: 'Omdøb' }],
+    choices: [{ value: 'ok', label: 'Omdøb', icon: 'check' }],
   });
   if (!answer || answer.text === name) return;
   const text = answer.text.toLowerCase().endsWith(extension.toLowerCase()) ? answer.text : answer.text + extension;
@@ -408,7 +415,7 @@ async function move(paths) {
     title: paths.length === 1 ? `Flyt ${nameOf(paths[0])}` : `Flyt ${paths.length} elementer`,
     text: 'Links på slides, i noter og i dokumenter følger med.',
     options,
-    choices: [{ value: 'ok', label: 'Flyt hertil' }],
+    choices: [{ value: 'ok', label: 'Flyt hertil', icon: 'check' }],
   });
   if (answer) change('Move', { paths, folder: answer.option });
 }

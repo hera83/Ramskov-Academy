@@ -2,6 +2,7 @@
 import { Audience } from './audience.js';
 import { CourseClock } from './clock.js';
 import { el, keepVisible, notes, renderSlide } from './deck.js';
+import { setLabel } from './icons.js';
 
 const $ = id => document.getElementById(id);
 const notesSizeKey = 'ramskov-notes-size';
@@ -38,8 +39,12 @@ export function createPresenter(course, go, onKey) {
     text('pFinish', view.finish);
     text('pElapsed', view.elapsed);
     text('pBreak', view.pause);
-    text('pRun', view.run);
-    text('pWindow', audience.isOpen ? 'Vis slidevindue' : 'Åbn slidevindue');
+    const isRunning = clock.started && !clock.paused;
+    const [play, pause] = $('pRun').children;
+    play.toggleAttribute('hidden', isRunning);
+    pause.toggleAttribute('hidden', !isRunning);
+    setLabel($('pRun'), `${view.run} (P)`);
+    setLabel($('pWindow'), audience.isOpen ? 'Vis slidevindue' : 'Åbn slidevindue');
     $('pWindow').classList.toggle('primary', !audience.isOpen);
     view.slides.forEach((slide, i) => {
       const cell = $('pTimes').children[i].firstChild.lastChild;

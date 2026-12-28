@@ -3,6 +3,7 @@
 import { request } from './api.js';
 import { el } from './deck.js';
 import { confirmed } from './dialogs.js';
+import { iconButton } from './icons.js';
 
 const $ = id => document.getElementById(id);
 const dialog = $('document');
@@ -27,6 +28,8 @@ function setEditing(on) {
   $('documentBody').hidden = on;
   $('documentEdit').hidden = $('documentPrint').hidden = $('documentDownload').hidden = on;
   $('documentSave').hidden = $('documentCancel').hidden = !on;
+  // Krydset annullerer først rettelsen og lukker derefter dokumentet.
+  dialog.querySelector('[data-close]').hidden = on;
 }
 
 function show(data) {
@@ -118,13 +121,13 @@ async function print() {
 
 // Knapperne over teksten. Hver linje i markeringen får tegnet foran, eller markeringen får tegn omkring sig.
 const tools = [
-  ['Overskrift', { line: () => '## ' }],
-  ['Fed', { around: '**' }],
-  ['Kursiv', { around: '*' }],
-  ['Punkter', { line: () => '- ' }],
-  ['Numre', { line: i => `${i + 1}. ` }],
-  ['Tjekliste', { line: () => '- [ ] ' }],
-  ['Tabel', { text: '\n| Kolonne 1 | Kolonne 2 |\n| --- | --- |\n|  |  |\n' }],
+  ['heading', 'Overskrift', { line: () => '## ' }],
+  ['bold', 'Fed', { around: '**' }],
+  ['italic', 'Kursiv', { around: '*' }],
+  ['bullets', 'Punktopstilling', { line: () => '- ' }],
+  ['numbers', 'Nummereret liste', { line: i => `${i + 1}. ` }],
+  ['checklist', 'Tjekliste', { line: () => '- [ ] ' }],
+  ['table', 'Tabel', { text: '\n| Kolonne 1 | Kolonne 2 |\n| --- | --- |\n|  |  |\n' }],
 ];
 
 function insert({ line, around, text }) {
@@ -145,9 +148,8 @@ function insert({ line, around, text }) {
 }
 
 if (canEdit) {
-  for (const [name, tool] of tools) {
-    const button = el('button', 'small', name);
-    button.type = 'button';
+  for (const [icon, name, tool] of tools) {
+    const button = iconButton(icon, name, 'small');
     button.addEventListener('click', () => insert(tool));
     $('documentTools').append(button);
   }

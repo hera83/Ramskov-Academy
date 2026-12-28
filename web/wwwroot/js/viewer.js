@@ -2,6 +2,7 @@
 // Noter og tid ligger i notes.js og underviservisningen med to skærme i presenter.js.
 import { request } from './api.js';
 import { el, keepVisible, renderSlide } from './deck.js';
+import { setIcon } from './icons.js';
 import './materials.js';
 import { createNotes } from './notes.js';
 import { createPresenter } from './presenter.js';
@@ -153,7 +154,7 @@ $('presentation').addEventListener('click', showToolbar);
 $('toggleNotes').addEventListener('click', () => {
   const visible = $('notes').hidden;
   $('notes').hidden = !visible;
-  $('toggleNotes').textContent = visible ? 'Skjul noter' : 'Vis noter';
+  setIcon($('toggleNotes'), visible ? 'notes-off' : 'notes', visible ? 'Skjul noter' : 'Vis noter');
   $('toggleNotes').setAttribute('aria-expanded', String(visible));
 });
 // Editoren fylder en del og hentes først, når den bliver brugt.

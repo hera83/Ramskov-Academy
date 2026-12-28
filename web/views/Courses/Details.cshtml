@@ -18,17 +18,17 @@
 }
 
 <div class="viewer-head">
-    <a class="button" asp-controller="Home" asp-action="Index"><span aria-hidden="true">←</span> Oversigt</a>
+    <a class="button icon-button" asp-controller="Home" asp-action="Index" aria-label="Til kursusoversigten" title="Til kursusoversigten"><partial name="_IconPartial" model="@("back")" /></a>
     <div class="viewer-title">
         <h1 id="courseTitle">@Model.Title</h1>
         <p>@Model.Category · <span id="courseDuration">@Model.DurationMinutes</span> min. · <span id="courseCount">@count @(count == 1 ? "slide" : "slides")</span></p>
     </div>
     @if (isAdmin)
     {
-        <button id="openEditor" class="needs-js" type="button">Rediger</button>
+        <button id="openEditor" class="icon-button needs-js" type="button" aria-label="Rediger slides" title="Rediger slides"><partial name="_IconPartial" model="@("edit")" /></button>
     }
-    <button id="openMaterials" class="needs-js" type="button">Materialer</button>
-    <button id="start" class="primary needs-js" type="button"><span aria-hidden="true">▶</span> Start præsentation</button>
+    <button id="openMaterials" class="icon-button needs-js" type="button" aria-label="Materialer" title="Materialer"><partial name="_IconPartial" model="@("folder")" /></button>
+    <button id="start" class="icon-button primary needs-js" type="button" aria-label="Start præsentation" title="Start præsentation"><partial name="_IconPartial" model="@("play")" /></button>
 </div>
 <noscript><p class="status warn">Slides og noter kræver, at JavaScript er slået til i browseren.</p></noscript>
 
@@ -40,13 +40,13 @@
     <section class="preview-panel" aria-label="Aktuelt slide">
         <div id="preview" class="slide-frame"></div>
         <div class="slide-controls">
-            <button id="toggleNotes" class="notes-toggle" type="button" aria-expanded="true" aria-controls="notes">Skjul noter</button>
+            <button id="toggleNotes" class="icon-button" type="button" aria-expanded="true" aria-controls="notes" aria-label="Skjul noter" title="Skjul noter"><partial name="_IconPartial" model="@("notes-off")" /></button>
             <div class="move">
-                <button id="prev" type="button" aria-label="Forrige slide">←</button>
+                <button id="prev" class="icon-button" type="button" aria-label="Forrige slide" title="Forrige slide"><partial name="_IconPartial" model="@("prev")" /></button>
                 <span id="position" class="position" aria-live="polite"></span>
-                <button id="next" type="button" aria-label="Næste slide">→</button>
+                <button id="next" class="icon-button" type="button" aria-label="Næste slide" title="Næste slide"><partial name="_IconPartial" model="@("next")" /></button>
             </div>
-            <button id="full" type="button" title="Vis slides i fuld skærm fra det aktuelle slide">Fuld skærm <span aria-hidden="true">⛶</span></button>
+            <button id="full" class="icon-button" type="button" aria-label="Fuld skærm" title="Fuld skærm"><partial name="_IconPartial" model="@("fullscreen")" /></button>
         </div>
         <div class="slide-time">
             @if (isAdmin)
@@ -69,9 +69,9 @@
                 <h2>Undervisernoter</h2>
                 @if (isAdmin)
                 {
-                    <button id="notesEdit" class="small" type="button">Rediger</button>
-                    <button id="notesSave" class="small primary" type="button" hidden>Gem</button>
-                    <button id="notesCancel" class="small" type="button" hidden>Annullér</button>
+                    <button id="notesEdit" class="icon-button small" type="button" aria-label="Rediger noter" title="Rediger noter"><partial name="_IconPartial" model="@("edit")" /></button>
+                    <button id="notesSave" class="icon-button small primary" type="button" aria-label="Gem" title="Gem (Ctrl + S)" hidden><partial name="_IconPartial" model="@("save")" /></button>
+                    <button id="notesCancel" class="icon-button small" type="button" aria-label="Annullér" title="Annullér" hidden><partial name="_IconPartial" model="@("cancel")" /></button>
                 }
             </div>
             <p id="notesStatus" class="status error hidden" role="alert"></p>
@@ -87,10 +87,10 @@
 <div id="presentation" class="presentation" tabindex="-1" aria-label="Præsentation" hidden>
     <div id="presentSlide" class="slide-frame"></div>
     <div id="presentToolbar" class="present-toolbar">
-        <button id="presentPrev" type="button" aria-label="Forrige slide">←</button>
+        <button id="presentPrev" class="icon-button" type="button" aria-label="Forrige slide" title="Forrige slide"><partial name="_IconPartial" model="@("prev")" /></button>
         <span id="presentPosition"></span>
-        <button id="presentNext" type="button" aria-label="Næste slide">→</button>
-        <button id="presentEnd" type="button">Afslut (Esc)</button>
+        <button id="presentNext" class="icon-button" type="button" aria-label="Næste slide" title="Næste slide"><partial name="_IconPartial" model="@("next")" /></button>
+        <button id="presentEnd" class="icon-button" type="button" aria-label="Afslut" title="Afslut (Esc)"><partial name="_IconPartial" model="@("cancel")" /></button>
     </div>
 </div>
 

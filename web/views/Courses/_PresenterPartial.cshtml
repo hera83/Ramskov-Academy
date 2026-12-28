@@ -9,20 +9,21 @@
             <dt>Pause</dt><dd id="pBreak"></dd>
         </dl>
         <div class="p-actions">
-            <button id="pRun" class="primary" type="button"></button>
-            <button id="pReset" type="button">Nulstil tid</button>
-            <button id="pWindow" type="button"></button>
-            <button id="pStop" type="button">Afslut</button>
+            @* Begge ikoner er med fra starten, så skiftet også virker uden forbindelse til serveren. *@
+            <button id="pRun" class="icon-button primary" type="button"><partial name="_IconPartial" model="@("play")" /><partial name="_IconPartial" model="@("pause")" /></button>
+            <button id="pReset" class="icon-button" type="button" aria-label="Nulstil tid" title="Nulstil tid"><partial name="_IconPartial" model="@("reset")" /></button>
+            <button id="pWindow" class="icon-button" type="button"><partial name="_IconPartial" model="@("window")" /></button>
+            <button id="pStop" class="icon-button" type="button" aria-label="Afslut" title="Afslut"><partial name="_IconPartial" model="@("cancel")" /></button>
         </div>
-        <p id="pBlocked" class="status error" role="alert" hidden>Browseren blokerede slidevinduet. Tillad pop op-vinduer for Academy, og klik på <strong>Åbn slidevindue</strong>.</p>
+        <p id="pBlocked" class="status error" role="alert" hidden>Browseren blokerede slidevinduet. Tillad pop op-vinduer for Academy, og klik på <strong>Åbn slidevindue</strong> (skærmen øverst til højre).</p>
     </div>
     <div class="p-body">
         <div class="p-slides">
             <div class="p-label"><strong>Vises nu</strong><span id="pCount"></span></div>
             <div id="pCurrent" class="slide-frame"></div>
             <div class="p-move">
-                <button id="pBack" type="button">← Forrige</button>
-                <button id="pForward" class="primary" type="button">Næste →</button>
+                <button id="pBack" class="icon-button" type="button" aria-label="Forrige slide" title="Forrige slide"><partial name="_IconPartial" model="@("prev")" /></button>
+                <button id="pForward" class="icon-button primary" type="button" aria-label="Næste slide" title="Næste slide"><partial name="_IconPartial" model="@("next")" /></button>
             </div>
             <div class="p-label"><strong>Næste slide</strong><span id="pNextTitle"></span></div>
             <div id="pUpcoming" class="slide-frame"></div>
@@ -33,8 +34,8 @@
             <div class="p-label">
                 <strong id="pTitle"></strong>
                 <span>
-                    <button id="pSmaller" type="button" aria-label="Mindre notetekst">A−</button>
-                    <button id="pLarger" type="button" aria-label="Større notetekst">A+</button>
+                    <button id="pSmaller" class="icon-button small" type="button" aria-label="Mindre notetekst" title="Mindre notetekst"><partial name="_IconPartial" model="@("text-smaller")" /></button>
+                    <button id="pLarger" class="icon-button small" type="button" aria-label="Større notetekst" title="Større notetekst"><partial name="_IconPartial" model="@("text-larger")" /></button>
                 </span>
             </div>
             <div id="pNotes" class="p-text" tabindex="-1"></div>

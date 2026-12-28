@@ -40,12 +40,12 @@
                     <a class="account-name" asp-controller="Account" asp-action="ChangePassword" title="Skift adgangskode">@User.FindFirst(UserClaimTypes.DisplayName)?.Value</a>
                 }
                 <form asp-controller="Account" asp-action="Logout" method="post">
-                    <button type="submit">Log ud</button>
+                    <button type="submit" class="icon-button quiet" aria-label="Log ud" title="Log ud"><partial name="_IconPartial" model="@("logout")" /></button>
                 </form>
             </div>
         }
         <div class="theme">
-            <button id="themeButton" class="theme-button" type="button" aria-label="Vælg tema" aria-haspopup="menu" aria-expanded="false" aria-controls="themeMenu"><span id="themeIcon" class="theme-glyph" data-icon="system" aria-hidden="true"></span></button>
+            <button id="themeButton" class="theme-button" type="button" aria-label="Vælg tema" title="Vælg tema" aria-haspopup="menu" aria-expanded="false" aria-controls="themeMenu"><span id="themeIcon" class="theme-glyph" data-icon="system" aria-hidden="true"></span></button>
             <div id="themeMenu" class="theme-menu" role="menu" aria-label="Tema" hidden>
                 <button class="theme-option" type="button" role="menuitemradio" data-theme-value="system" aria-checked="true"><span class="theme-glyph" data-icon="system" aria-hidden="true"></span> System <span class="theme-check" aria-hidden="true">✓</span></button>
                 <button class="theme-option" type="button" role="menuitemradio" data-theme-value="light" aria-checked="false"><span class="theme-glyph" data-icon="light" aria-hidden="true"></span> Lys <span class="theme-check" aria-hidden="true">✓</span></button>

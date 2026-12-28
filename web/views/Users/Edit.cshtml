@@ -19,8 +19,8 @@
         <p class="hint">En ny rolle eller status logger brugeren ud med det samme.</p>
 
         <div class="form-actions">
-            <a class="button" asp-action="Index">Annullér</a>
-            <button type="submit" class="primary">Gem</button>
+            <a class="button icon-button" asp-action="Index" aria-label="Annullér" title="Annullér"><partial name="_IconPartial" model="@("cancel")" /></a>
+            <button type="submit" class="icon-button primary" aria-label="Gem" title="Gem"><partial name="_IconPartial" model="@("save")" /></button>
         </div>
     </form>
 </section>

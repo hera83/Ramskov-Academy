@@ -3,22 +3,22 @@
 @* Editoren til slides. Kun til administratorer. Styres af js/editor.js. *@
 <dialog id="editor" class="editor" aria-label="Rediger slides" data-save="@Url.Action("Save", "CourseSlides", new { id = Model })" data-assets="@Url.Action("Assets", "CourseSlides", new { id = Model })" data-add-asset="@Url.Action("AddAsset", "CourseSlides", new { id = Model })">
     <div class="e-bar">
-        <button id="eUndo" type="button" title="Fortryd (Ctrl + Z)"><span aria-hidden="true">↶</span> Fortryd</button>
-        <button id="eRedo" type="button" title="Gentag (Ctrl + Y)" aria-label="Gentag"><span aria-hidden="true">↷</span></button>
+        <button id="eUndo" class="icon-button" type="button" aria-label="Fortryd" title="Fortryd (Ctrl + Z)"><partial name="_IconPartial" model="@("undo")" /></button>
+        <button id="eRedo" class="icon-button" type="button" aria-label="Gentag" title="Gentag (Ctrl + Y)"><partial name="_IconPartial" model="@("redo")" /></button>
         <div class="e-group" role="group" aria-label="Indsæt">
             <span class="e-label">Indsæt</span>
-            <button type="button" data-insert="text">Tekst</button>
-            <button type="button" data-insert="panel">Boks</button>
-            <button type="button" data-insert="callout">Fremhævet</button>
-            <button type="button" data-insert="image">Billede</button>
-            <button type="button" data-insert="table">Tabel</button>
-            <button type="button" data-insert="arrow">Pil</button>
-            <button type="button" data-insert="line">Linje</button>
-            <button type="button" data-insert="code">Kode</button>
+            <button type="button" class="icon-button" data-insert="text" aria-label="Indsæt tekst" title="Indsæt tekst"><partial name="_IconPartial" model="@("text")" /></button>
+            <button type="button" class="icon-button" data-insert="panel" aria-label="Indsæt boks" title="Indsæt boks"><partial name="_IconPartial" model="@("panel")" /></button>
+            <button type="button" class="icon-button" data-insert="callout" aria-label="Indsæt fremhævet boks" title="Indsæt fremhævet boks"><partial name="_IconPartial" model="@("callout")" /></button>
+            <button type="button" class="icon-button" data-insert="image" aria-label="Indsæt billede" title="Indsæt billede"><partial name="_IconPartial" model="@("image")" /></button>
+            <button type="button" class="icon-button" data-insert="table" aria-label="Indsæt tabel" title="Indsæt tabel"><partial name="_IconPartial" model="@("table")" /></button>
+            <button type="button" class="icon-button" data-insert="arrow" aria-label="Indsæt pil" title="Indsæt pil"><partial name="_IconPartial" model="@("arrow")" /></button>
+            <button type="button" class="icon-button" data-insert="line" aria-label="Indsæt linje" title="Indsæt linje"><partial name="_IconPartial" model="@("line")" /></button>
+            <button type="button" class="icon-button" data-insert="code" aria-label="Indsæt kode" title="Indsæt kode"><partial name="_IconPartial" model="@("code")" /></button>
         </div>
         <span id="eStatus" class="e-status" role="status"></span>
-        <button id="eSave" class="primary" type="button" title="Ctrl + S">Gem</button>
-        <button id="eClose" type="button">Luk</button>
+        <button id="eSave" class="icon-button primary" type="button" aria-label="Gem" title="Gem (Ctrl + S)"><partial name="_IconPartial" model="@("save")" /></button>
+        <button id="eClose" class="icon-button" type="button" aria-label="Luk" title="Luk"><partial name="_IconPartial" model="@("cancel")" /></button>
     </div>
     <div class="e-bar e-format">
         <fieldset id="eText">
@@ -34,9 +34,9 @@
                 <option value="number">Stort tal</option>
             </select>
             <input id="eSize" type="number" min="6" max="400" step="1" aria-label="Skriftstørrelse" title="Skriftstørrelse. Et tomt felt giver typografiens egen størrelse." />
-            <button type="button" data-toggle="bold" aria-label="Fed" title="Fed (Ctrl + B)"><strong>F</strong></button>
-            <button type="button" data-toggle="italic" aria-label="Kursiv" title="Kursiv (Ctrl + I)"><em>K</em></button>
-            <button type="button" data-toggle="underline" aria-label="Understreget" title="Understreget (Ctrl + U)"><u>U</u></button>
+            <button type="button" class="icon-button" data-toggle="bold" aria-label="Fed" title="Fed (Ctrl + B)"><partial name="_IconPartial" model="@("bold")" /></button>
+            <button type="button" class="icon-button" data-toggle="italic" aria-label="Kursiv" title="Kursiv (Ctrl + I)"><partial name="_IconPartial" model="@("italic")" /></button>
+            <button type="button" class="icon-button" data-toggle="underline" aria-label="Understreget" title="Understreget (Ctrl + U)"><partial name="_IconPartial" model="@("underline")" /></button>
             <select id="eColor" aria-label="Tekstfarve" title="Tekstfarve. Farverne passer til både lyst og mørkt tema.">
                 <option value="ink">Standard</option>
                 <option value="highlight">Blå</option>
@@ -45,11 +45,11 @@
                 <option value="warn">Gul</option>
                 <option value="bad">Rød</option>
             </select>
-            <button type="button" data-align="left" aria-label="Venstrestillet" title="Venstrestillet"><span class="e-lines left" aria-hidden="true"></span></button>
-            <button type="button" data-align="center" aria-label="Centreret" title="Centreret"><span class="e-lines center" aria-hidden="true"></span></button>
-            <button type="button" data-align="right" aria-label="Højrestillet" title="Højrestillet"><span class="e-lines right" aria-hidden="true"></span></button>
-            <button type="button" data-list="ul" title="Punktopstilling">• Liste</button>
-            <button type="button" data-list="ol" title="Nummereret liste">1. Liste</button>
+            <button type="button" class="icon-button" data-align="left" aria-label="Venstrestillet" title="Venstrestillet"><partial name="_IconPartial" model="@("align-left")" /></button>
+            <button type="button" class="icon-button" data-align="center" aria-label="Centreret" title="Centreret"><partial name="_IconPartial" model="@("align-center")" /></button>
+            <button type="button" class="icon-button" data-align="right" aria-label="Højrestillet" title="Højrestillet"><partial name="_IconPartial" model="@("align-right")" /></button>
+            <button type="button" class="icon-button" data-list="ul" aria-label="Punktopstilling" title="Punktopstilling"><partial name="_IconPartial" model="@("bullets")" /></button>
+            <button type="button" class="icon-button" data-list="ol" aria-label="Nummereret liste" title="Nummereret liste"><partial name="_IconPartial" model="@("numbers")" /></button>
         </fieldset>
         <fieldset id="eFrame">
             <select id="eBox" aria-label="Rammens baggrund" title="Rammens baggrund">
@@ -62,30 +62,30 @@
                 <option value="middle">Midt i</option>
                 <option value="bottom">Nederst</option>
             </select>
-            <button type="button" data-frame="front" title="Læg rammen forrest">Forrest</button>
-            <button type="button" data-frame="back" title="Læg rammen bagerst">Bagerst</button>
-            <button type="button" data-frame="duplicate" title="Ctrl + D">Dupliker</button>
-            <button type="button" data-frame="delete" class="danger" title="Delete">Slet</button>
+            <button type="button" class="icon-button" data-frame="front" aria-label="Læg rammen forrest" title="Læg rammen forrest"><partial name="_IconPartial" model="@("front")" /></button>
+            <button type="button" class="icon-button" data-frame="back" aria-label="Læg rammen bagerst" title="Læg rammen bagerst"><partial name="_IconPartial" model="@("behind")" /></button>
+            <button type="button" class="icon-button" data-frame="duplicate" aria-label="Dupliker rammen" title="Dupliker rammen (Ctrl + D)"><partial name="_IconPartial" model="@("duplicate")" /></button>
+            <button type="button" class="icon-button danger" data-frame="delete" aria-label="Slet rammen" title="Slet rammen (Delete)"><partial name="_IconPartial" model="@("delete")" /></button>
         </fieldset>
         <div id="eTable" class="e-group" role="group" aria-label="Tabel" hidden>
-            <button type="button" data-table="addRow">+ Række</button>
-            <button type="button" data-table="addColumn">+ Kolonne</button>
-            <button type="button" data-table="deleteRow">− Række</button>
-            <button type="button" data-table="deleteColumn">− Kolonne</button>
+            <button type="button" class="icon-button" data-table="addRow" aria-label="Tilføj række" title="Tilføj række"><partial name="_IconPartial" model="@("row-add")" /></button>
+            <button type="button" class="icon-button" data-table="addColumn" aria-label="Tilføj kolonne" title="Tilføj kolonne"><partial name="_IconPartial" model="@("column-add")" /></button>
+            <button type="button" class="icon-button" data-table="deleteRow" aria-label="Slet række" title="Slet række"><partial name="_IconPartial" model="@("row-delete")" /></button>
+            <button type="button" class="icon-button" data-table="deleteColumn" aria-label="Slet kolonne" title="Slet kolonne"><partial name="_IconPartial" model="@("column-delete")" /></button>
         </div>
         <div id="eMedia" class="e-group" role="group" aria-label="Billede" hidden>
-            <button id="eReplace" type="button">Skift billede</button>
+            <button id="eReplace" class="icon-button" type="button" aria-label="Skift billede" title="Skift billede"><partial name="_IconPartial" model="@("replace")" /></button>
             <input id="eAlt" type="text" maxlength="300" placeholder="Beskriv billedet" aria-label="Beskrivelse af billedet" title="Læses op for dem, der ikke kan se billedet" />
         </div>
     </div>
     <div class="e-body">
         <aside class="e-slides" aria-label="Slides">
             <div class="e-slide-actions">
-                <button id="eNew" class="small" type="button">+ Nyt slide</button>
-                <button type="button" class="small" data-slide="up" aria-label="Flyt slidet op" title="Flyt slidet op">↑</button>
-                <button type="button" class="small" data-slide="down" aria-label="Flyt slidet ned" title="Flyt slidet ned">↓</button>
-                <button type="button" class="small" data-slide="duplicate" title="Dupliker slidet">Dupliker</button>
-                <button type="button" class="small danger" data-slide="delete" title="Slet slidet">Slet</button>
+                <button id="eNew" class="icon-button small" type="button" aria-label="Nyt slide" title="Nyt slide"><partial name="_IconPartial" model="@("add")" /></button>
+                <button type="button" class="icon-button small" data-slide="up" aria-label="Flyt slidet op" title="Flyt slidet op"><partial name="_IconPartial" model="@("up")" /></button>
+                <button type="button" class="icon-button small" data-slide="down" aria-label="Flyt slidet ned" title="Flyt slidet ned"><partial name="_IconPartial" model="@("down")" /></button>
+                <button type="button" class="icon-button small" data-slide="duplicate" aria-label="Dupliker slidet" title="Dupliker slidet"><partial name="_IconPartial" model="@("duplicate")" /></button>
+                <button type="button" class="icon-button small danger" data-slide="delete" aria-label="Slet slidet" title="Slet slidet"><partial name="_IconPartial" model="@("delete")" /></button>
             </div>
             <div id="eThumbs" class="e-thumbs"></div>
         </aside>
@@ -102,8 +102,8 @@
 <dialog id="assets" class="e-assets" aria-labelledby="assetsTitle">
     <div class="dialog-head">
         <h2 id="assetsTitle">Vælg et billede eller en video</h2>
-        <button id="assetsUpload" class="primary" type="button">Fra computeren</button>
-        <button id="assetsClose" type="button" aria-label="Luk">✕</button>
+        <button id="assetsUpload" class="icon-button primary" type="button" aria-label="Upload fra computeren" title="Upload fra computeren"><partial name="_IconPartial" model="@("upload")" /></button>
+        <button id="assetsClose" class="icon-button quiet" type="button" aria-label="Luk" title="Luk"><partial name="_IconPartial" model="@("cancel")" /></button>
     </div>
     <p id="assetsStatus" class="status error hidden" role="alert"></p>
     <div id="assetsList" class="e-asset-list"></div>

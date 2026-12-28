@@ -8,7 +8,7 @@
         <h1>@ViewData["Title"]</h1>
         <p>@course.Slug, fra @course.FileName, uploadet @course.UploadedAt.ToLocalTime().ToString("g")</p>
     </div>
-    <a class="button" asp-action="Index">Tilbage</a>
+    <a class="button icon-button" asp-action="Index" aria-label="Tilbage" title="Tilbage"><partial name="_IconPartial" model="@("back")" /></a>
 </div>
 
 @if (Model.Errors.Count > 0)
@@ -97,15 +97,15 @@ else
 }
 
 <div class="form-actions">
-    <form asp-action="Discard" asp-route-id="@course.Id" method="post"><button type="submit">Kassér</button></form>
+    <form asp-action="Discard" asp-route-id="@course.Id" method="post"><button type="submit" class="icon-button danger" aria-label="Kassér" title="Kassér"><partial name="_IconPartial" model="@("delete")" /></button></form>
     @if (course.CanImport)
     {
-        <form asp-action="Import" asp-route-id="@course.Id" method="post"><button type="submit" class="primary">Importér</button></form>
+        <form asp-action="Import" asp-route-id="@course.Id" method="post"><button type="submit" class="icon-button primary" aria-label="Importér" title="Importér"><partial name="_IconPartial" model="@("check")" /></button></form>
     }
     else if (course.ErrorCount == 0)
     {
         <form asp-action="Replace" asp-route-id="@course.Id" method="post" data-confirm="Erstat kurset @course.Slug?@(Model.Changes?.HasLost == true ? " Rettelser fra kursussiden kan gå tabt." : "") Det nuværende indhold forsvinder og kan ikke hentes tilbage.">
-            <button type="submit" class="primary">Erstat kurset</button>
+            <button type="submit" class="icon-button primary" aria-label="Erstat kurset" title="Erstat kurset"><partial name="_IconPartial" model="@("replace")" /></button>
         </form>
     }
 </div>

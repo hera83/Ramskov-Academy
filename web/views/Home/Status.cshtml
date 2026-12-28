@@ -13,5 +13,5 @@
         <p>Det, du uploadede, er for stort. Del kurser i flere uploads. Et enkelt dokument må højst fylde @(web.Managers.Courses.CourseLimits.MaxDocumentBytes / 1024 / 1024) MB.</p>
     }
     <p>Statuskode @Model.StatusCode.</p>
-    <p><a class="button" asp-controller="Home" asp-action="Index">Til forsiden</a></p>
+    <p><a class="button icon-button" asp-controller="Home" asp-action="Index" aria-label="Til forsiden" title="Til forsiden"><partial name="_IconPartial" model="@("home")" /></a></p>
 </section>

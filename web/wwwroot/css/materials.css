@@ -3,7 +3,6 @@ dialog { border: 1px solid var(--line); border-radius: 13px; background: var(--b
 dialog::backdrop { background: #0c1622a6; }
 .dialog-head { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: 12px; padding: 14px 18px; background: var(--surface); border-bottom: 1px solid var(--line); }
 .dialog-head h2 { flex: 1; min-width: 0; margin: 0; font-size: 19px; letter-spacing: -.3px; overflow-wrap: anywhere; }
-.icon-button { padding: 5px 10px; min-width: 38px; border-color: transparent; background: transparent; }
 button.link { border: 0; background: none; padding: 2px; border-radius: 4px; font: inherit; font-weight: 600; color: var(--accent); white-space: normal; text-align: left; overflow-wrap: anywhere; }
 button.link:hover { text-decoration: underline; }
 
@@ -109,6 +108,5 @@ button.link:hover { text-decoration: underline; }
   .document .dialog-head h2 { flex-basis: 60%; }
   .document .button-row { gap: 6px; width: 100%; }
   .document .button-row [data-close] { margin-left: auto; }
-  .document .button-row :is(button, .button) { padding: 7px 10px; font-size: 14px; }
   .document .doc { padding: 20px 16px; }
 }

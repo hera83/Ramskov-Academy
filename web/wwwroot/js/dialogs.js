@@ -1,5 +1,6 @@
 // Små spørgsmål til brugeren, som venter på et svar.
 import { el } from './deck.js';
+import { iconButton } from './icons.js';
 
 let last = 0;
 
@@ -11,7 +12,8 @@ let last = 0;
  * @param {{label: string, value?: string, selectTo?: number}} [question.input] Et tekstfelt, der skal udfyldes.
  * @param {{value: string, label: string, level: number, disabled: boolean}[]} [question.options] En liste, hvor én skal vælges.
  * @param {string} [question.check] Teksten ved en afkrydsning.
- * @param {{value: string, label: string, kind?: string}[]} question.choices Knapperne. Den sidste er standard.
+ * @param {{value: string, label: string, kind?: string, icon?: string}[]} question.choices Knapperne. Den sidste er standard.
+ *   Uden icon vises teksten. Det er til svar, der ikke kan fortrydes, eller som et ikon ikke kan forklare.
  */
 export function ask({ title, text, input, options, check, choices }) {
   const dialog = el('dialog', 'ask');
@@ -62,11 +64,12 @@ export function ask({ title, text, input, options, check, choices }) {
   }
 
   const actions = el('div', 'form-actions');
-  const cancel = el('button', '', 'Annullér');
-  cancel.type = 'button';
+  const cancel = iconButton('cancel', 'Annullér');
   actions.append(cancel);
   choices.forEach((choice, i) => {
-    const button = el('button', choice.kind ?? (i === choices.length - 1 ? 'primary' : ''), choice.label);
+    const kind = choice.kind ?? (i === choices.length - 1 ? 'primary' : '');
+    const button = choice.icon ? iconButton(choice.icon, choice.label, kind) : el('button', kind, choice.label);
+    button.type = 'submit';
     button.value = choice.value;
     actions.append(button);
   });
