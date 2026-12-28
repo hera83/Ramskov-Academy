@@ -1,6 +1,7 @@
 using System.Globalization;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Razor;
 using Microsoft.Data.Sqlite;
@@ -70,6 +71,11 @@ var appDb = new SqliteConnectionStringBuilder(builder.Configuration.GetConnectio
 appDb.DataSource = Path.Combine(builder.Environment.ContentRootPath, appDb.DataSource);
 Directory.CreateDirectory(Path.GetDirectoryName(appDb.DataSource)!);
 builder.Services.AddDbContext<WebDbContext>(options => options.UseSqlite(appDb.ToString()));
+
+// Nøglerne bag login-cookien ligger i app.db, så brugerne stadig er logget ind, når appen flyttes eller bygges igen.
+builder.Services.AddDataProtection()
+    .SetApplicationName("web")
+    .PersistKeysToDbContext<WebDbContext>();
 
 // Authentication (authentication.md)
 builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)

@@ -1,0 +1,23 @@
+# Kopiér .env.example til .env, udfyld root-koden, og kør: docker compose up -d --build
+services:
+  web:
+    build:
+      context: .
+      dockerfile: web/Dockerfile
+    ports:
+      # Kun http. Sæt en proxy med https foran: login virker ikke uden https.
+      - "8080:8080"
+    env_file: .env
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Production
+      # Appen stoler på proxyens X-Forwarded-Proto og X-Forwarded-For. Porten må derfor kun kunne nås gennem proxyen.
+      - ASPNETCORE_FORWARDEDHEADERS_ENABLED=true
+    volumes:
+      - web_app_dbs:/app/app_dbs
+      - web_app_files:/app/app_files
+    restart: unless-stopped
+
+# Databaser og kurser. Begge skal med i backup.
+volumes:
+  web_app_dbs:
+  web_app_files:
