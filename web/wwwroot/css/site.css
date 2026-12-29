@@ -85,6 +85,8 @@ a.account-name:hover { color: var(--accent); text-decoration: underline; }
 .intro h1 { font-size: 34px; letter-spacing: -1.1px; line-height: 1.15; margin: 0 0 8px; font-weight: 740; }
 .intro p { margin: 0; color: var(--muted); }
 .box { background: var(--surface); border: 1px solid var(--line); border-radius: 13px; box-shadow: var(--shadow); padding: 28px; max-width: 520px; margin: 0 auto; }
+.login-page { min-height: 100vh; min-height: 100dvh; display: grid; place-items: center; padding: 24px; }
+.login-page .box { width: 100%; margin: 0; }
 .box.wide { max-width: none; margin-bottom: 24px; }
 .box h1 { font-size: 26px; letter-spacing: -.6px; line-height: 1.2; margin: 0 0 16px; }
 .box h2 { font-size: 20px; letter-spacing: -.35px; margin: 0 0 8px; }

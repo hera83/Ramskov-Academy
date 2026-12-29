@@ -1,23 +1,40 @@
 @model web.ViewModels.Account.LoginAccountViewModel
 @{
+    // Siden viser kun login-boksen og har derfor sit eget <head>.
+    Layout = null;
     ViewData["Title"] = "Log ind";
 }
-<section class="box">
-    <h1>Log ind</h1>
-    <form class="form" asp-action="Login" method="post">
-        <div asp-validation-summary="ModelOnly"></div>
-        <input asp-for="ReturnUrl" type="hidden" />
+<!DOCTYPE html>
+<html lang="da" data-theme="system">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] – Ramskov | Academy</title>
+    <script src="~/js/theme-init.js" asp-append-version="true"></script>
+    <link rel="icon" href="~/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body>
+    <main class="login-page">
+        <section class="box">
+            <h1>Log ind</h1>
+            <form class="form" asp-action="Login" method="post">
+                <div asp-validation-summary="ModelOnly"></div>
+                <input asp-for="ReturnUrl" type="hidden" />
 
-        <label asp-for="UserName"></label>
-        <input asp-for="UserName" autocomplete="username" autofocus />
-        <span asp-validation-for="UserName"></span>
+                <label asp-for="UserName"></label>
+                <input asp-for="UserName" autocomplete="username" autofocus />
+                <span asp-validation-for="UserName"></span>
 
-        <label asp-for="Password"></label>
-        <input asp-for="Password" autocomplete="current-password" />
-        <span asp-validation-for="Password"></span>
+                <label asp-for="Password"></label>
+                <input asp-for="Password" autocomplete="current-password" />
+                <span asp-validation-for="Password"></span>
 
-        <label class="check"><input asp-for="RememberMe" /> @Html.DisplayNameFor(m => m.RememberMe)</label>
+                <label class="check"><input asp-for="RememberMe" /> @Html.DisplayNameFor(m => m.RememberMe)</label>
 
-        <div class="form-actions"><button type="submit" class="primary">Log ind</button></div>
-    </form>
-</section>
+                <div class="form-actions"><button type="submit" class="primary">Log ind</button></div>
+            </form>
+        </section>
+    </main>
+</body>
+</html>
