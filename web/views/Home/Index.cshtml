@@ -30,16 +30,16 @@
 else
 {
     <div class="toolbar needs-js">
-        <div class="search-wrap">
-            <span aria-hidden="true">⌕</span>
-            <input id="search" class="search" type="search" placeholder="Søg efter et kursus..." aria-label="Søg efter et kursus" autocomplete="off" />
-        </div>
         <div id="filters" class="filters" role="group" aria-label="Kategorier">
             <button class="filter" type="button" data-category="" aria-pressed="true">Alle</button>
             @foreach (var category in Model.Categories)
             {
                 <button class="filter" type="button" data-category="@category" aria-pressed="false">@category</button>
             }
+        </div>
+        <div class="search-wrap">
+            <partial name="_IconPartial" model="@("search")" />
+            <input id="search" class="search" type="search" placeholder="Søg efter et kursus..." aria-label="Søg efter et kursus" autocomplete="off" />
         </div>
     </div>
     <p id="results" class="results" aria-live="polite">@count @(count == 1 ? "kursus" : "kurser")</p>

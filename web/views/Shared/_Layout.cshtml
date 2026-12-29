@@ -19,17 +19,6 @@
         </a>
         @if (User.Identity?.IsAuthenticated == true)
         {
-            <nav class="menu" aria-label="Menu">
-                <a asp-controller="Home" asp-action="Index">Kurser</a>
-                @if (User.IsInRole(UserClaimTypes.AdminRole))
-                {
-                    <a asp-controller="CourseAdmin" asp-action="Index">Kursusadministration</a>
-                }
-                @if (User.IsInRole(UserClaimTypes.RootRole))
-                {
-                    <a asp-controller="Users" asp-action="Index">Brugere</a>
-                }
-            </nav>
             <div class="account">
                 @if (User.IsInRole(UserClaimTypes.RootRole))
                 {
@@ -38,6 +27,16 @@
                 else
                 {
                     <a class="account-name" asp-controller="Account" asp-action="ChangePassword" title="Skift adgangskode">@User.FindFirst(UserClaimTypes.DisplayName)?.Value</a>
+                }
+                @if (User.IsInRole(UserClaimTypes.AdminRole))
+                {
+                    <nav class="menu" aria-label="Administration">
+                        <a class="button icon-button quiet" asp-controller="CourseAdmin" asp-action="Index" aria-label="Kursusadministration" title="Kursusadministration"><partial name="_IconPartial" model="@("courses")" /></a>
+                        @if (User.IsInRole(UserClaimTypes.RootRole))
+                        {
+                            <a class="button icon-button quiet" asp-controller="Users" asp-action="Index" aria-label="Brugere" title="Brugere"><partial name="_IconPartial" model="@("users")" /></a>
+                        }
+                    </nav>
                 }
                 <form asp-controller="Account" asp-action="Logout" method="post">
                     <button type="submit" class="icon-button quiet" aria-label="Log ud" title="Log ud"><partial name="_IconPartial" model="@("logout")" /></button>
