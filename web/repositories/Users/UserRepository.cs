@@ -10,7 +10,10 @@ namespace web.Repositories.Users;
 
 public class UserRepository(WebDbContext dbContext) : IUserRepository
 {
-    public const int MinPasswordLength = 12;
+    public const int MinPasswordLength = 6;
+
+    /// <summary>Root har adgang til alt og har derfor et strengere krav.</summary>
+    public const int MinRootPasswordLength = 12;
 
     private static readonly PasswordHasher<User> Hasher = new();
 
@@ -42,7 +45,7 @@ public class UserRepository(WebDbContext dbContext) : IUserRepository
             return EnsureRootResult.UserNameMissing;
         }
 
-        if (password.Length < MinPasswordLength)
+        if (password.Length < MinRootPasswordLength)
         {
             return EnsureRootResult.PasswordTooShort;
         }

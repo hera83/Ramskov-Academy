@@ -149,7 +149,7 @@ await using (var scope = app.Services.CreateAsyncScope())
         case EnsureRootResult.UserNameMissing:
             throw new InvalidOperationException("Appen kan ikke starte: Users:Root:UserName er tom.");
         case EnsureRootResult.PasswordTooShort:
-            throw new InvalidOperationException($"Appen kan ikke starte: Users:Root:Password skal være mindst {UserRepository.MinPasswordLength} tegn.");
+            throw new InvalidOperationException($"Appen kan ikke starte: Users:Root:Password skal være mindst {UserRepository.MinRootPasswordLength} tegn.");
         case EnsureRootResult.UserNameTaken:
             throw new InvalidOperationException("Appen kan ikke starte: brugernavnet i Users:Root:UserName tilhører en anden bruger. Vælg et andet navn.");
     }

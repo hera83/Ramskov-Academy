@@ -18,7 +18,7 @@
         <label asp-for="Password"></label>
         <input asp-for="Password" autocomplete="new-password" />
         <span asp-validation-for="Password"></span>
-        <p class="hint">Mindst 12 tegn. Brugeren kan selv skifte den bagefter.</p>
+        <p class="hint">Mindst 6 tegn. Brugeren kan selv skifte den bagefter.</p>
 
         <partial name="~/views/Users/_RoleFieldPartial.cshtml" model="Model.IsAdmin" />
 
