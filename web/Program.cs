@@ -107,9 +107,6 @@ builder.Services.AddAuthorization(options =>
 
     options.AddPolicy(AuthorizationPolicies.AdminOnly, policy =>
         policy.RequireRole(UserClaimTypes.AdminRole));
-
-    options.AddPolicy(AuthorizationPolicies.RootOnly, policy =>
-        policy.RequireRole(UserClaimTypes.RootRole));
 });
 
 // Repositories

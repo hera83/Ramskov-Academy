@@ -13,8 +13,8 @@ Alt kræver login, og der er tre slags brugere:
 | Bruger | Kan |
 |---|---|
 | Underviser | Se og holde kurser og hente materialer |
-| Administrator | Det samme, og uploade, rette, downloade og slette kurser |
-| Root | Det hele, og oprette og styre brugerne |
+| Administrator | Det samme, og uploade, rette, downloade og slette kurser og oprette og styre brugerne |
+| Root | Det samme som en administrator. Navn og kode står i konfigurationen |
 
 Academy er bygget med ASP.NET Core (.NET 10) og gemmer alt i SQLite og på disken, så den kræver ingen andre tjenester. Der følger ingen kurser med.
 

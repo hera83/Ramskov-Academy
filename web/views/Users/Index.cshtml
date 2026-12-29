@@ -5,7 +5,7 @@
 <div class="intro">
     <div>
         <h1>Brugere</h1>
-        <p>Undervisere holder kurser. Administratorer vedligeholder dem også.</p>
+        <p>Undervisere holder kurser. Administratorer vedligeholder også kurser og brugere.</p>
     </div>
     <a class="button icon-button primary" asp-action="Create" aria-label="Opret bruger" title="Opret bruger"><partial name="_IconPartial" model="@("add")" /></a>
 </div>
@@ -32,9 +32,12 @@
                         {
                             <a class="button icon-button small" asp-action="Edit" asp-route-id="@user.Id" aria-label="Ret @user.UserName" title="Ret @user.UserName"><partial name="_IconPartial" model="@("edit")" /></a>
                             <a class="button icon-button small" asp-action="ResetPassword" asp-route-id="@user.Id" aria-label="Ny adgangskode til @user.UserName" title="Ny adgangskode til @user.UserName"><partial name="_IconPartial" model="@("key")" /></a>
-                            <form asp-action="Delete" asp-route-id="@user.Id" method="post" data-confirm="Slet brugeren @user.UserName? Det kan ikke fortrydes.">
-                                <button type="submit" class="icon-button small danger" aria-label="Slet @user.UserName" title="Slet @user.UserName"><partial name="_IconPartial" model="@("delete")" /></button>
-                            </form>
+                            @if (!user.IsOwnUser)
+                            {
+                                <form asp-action="Delete" asp-route-id="@user.Id" method="post" data-confirm="Slet brugeren @user.UserName? Det kan ikke fortrydes.">
+                                    <button type="submit" class="icon-button small danger" aria-label="Slet @user.UserName" title="Slet @user.UserName"><partial name="_IconPartial" model="@("delete")" /></button>
+                                </form>
+                            }
                         }
                     </td>
                 </tr>

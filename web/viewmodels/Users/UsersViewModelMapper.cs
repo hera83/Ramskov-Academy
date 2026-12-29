@@ -4,7 +4,7 @@ namespace web.ViewModels.Users;
 
 public static class UsersViewModelMapper
 {
-    public static IndexUsersViewModel ToIndexUsersViewModel(this List<UserDto> users) => new()
+    public static IndexUsersViewModel ToIndexUsersViewModel(this List<UserDto> users, Guid? ownUserId) => new()
     {
         Users = users.Select(x => new UserListItemViewModel
         {
@@ -13,6 +13,7 @@ public static class UsersViewModelMapper
             DisplayName = x.DisplayName,
             Role = x.IsRoot ? "Root" : x.IsAdmin ? "Administrator" : "Underviser",
             IsRoot = x.IsRoot,
+            IsOwnUser = x.Id == ownUserId,
             IsActive = x.IsActive,
             LastLoginAt = x.LastLoginAt
         }).ToList()

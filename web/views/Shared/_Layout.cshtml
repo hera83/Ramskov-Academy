@@ -32,10 +32,7 @@
                 {
                     <nav class="menu" aria-label="Administration">
                         <a class="button icon-button quiet" asp-controller="CourseAdmin" asp-action="Index" aria-label="Kursusadministration" title="Kursusadministration"><partial name="_IconPartial" model="@("courses")" /></a>
-                        @if (User.IsInRole(UserClaimTypes.RootRole))
-                        {
-                            <a class="button icon-button quiet" asp-controller="Users" asp-action="Index" aria-label="Brugere" title="Brugere"><partial name="_IconPartial" model="@("users")" /></a>
-                        }
+                        <a class="button icon-button quiet" asp-controller="Users" asp-action="Index" aria-label="Brugere" title="Brugere"><partial name="_IconPartial" model="@("users")" /></a>
                     </nav>
                 }
                 <form asp-controller="Account" asp-action="Logout" method="post">
