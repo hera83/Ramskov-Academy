@@ -1,16 +1,19 @@
 // Tema-menuen i topbjælken.
 const labels = { system: 'System', light: 'Lys', dark: 'Mørk' };
 const button = document.getElementById('themeButton');
-const icon = document.getElementById('themeIcon');
+const icon = button.querySelector('use');
 const menu = document.getElementById('themeMenu');
 const options = [...menu.querySelectorAll('.theme-option')];
 
 function show(value) {
   document.documentElement.dataset.theme = value;
-  icon.dataset.icon = value;
   button.title = 'Tema: ' + labels[value];
-  button.setAttribute('aria-label', 'Vælg tema (aktuelt: ' + labels[value] + ')');
-  for (const option of options) option.setAttribute('aria-checked', String(option.dataset.themeValue === value));
+  button.setAttribute('aria-label', button.title);
+  for (const option of options) {
+    const chosen = option.dataset.themeValue === value;
+    option.setAttribute('aria-checked', String(chosen));
+    if (chosen) icon.setAttribute('href', option.querySelector('use').getAttribute('href'));
+  }
 }
 
 function choose(value) {
