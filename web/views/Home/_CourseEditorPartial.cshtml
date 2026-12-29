@@ -1,0 +1,46 @@
+@using web.Infrastructure.Slides
+@using web.Managers.Courses
+@model List<string>
+@* Kursets oplysninger. course-details.js henter dem, når popuppen åbner, og gemmer dem. Modellen er de nuværende kategorier. *@
+<dialog id="courseEditor" class="course-editor" aria-labelledby="courseEditorTitle">
+    <form id="courseForm" class="form">
+        <div class="dialog-head">
+            <h2 id="courseEditorTitle">Rediger kursus</h2>
+            <button id="courseCancel" type="button" class="icon-button" aria-label="Annullér" title="Annullér"><partial name="_IconPartial" model="@("cancel")" /></button>
+            <button id="courseSave" type="submit" class="icon-button primary" aria-label="Gem" title="Gem"><partial name="_IconPartial" model="@("save")" /></button>
+        </div>
+        <p id="courseStatus" class="status error hidden" role="alert"></p>
+        <fieldset id="courseFields" class="course-fields">
+            <div class="course-cover">
+                <div id="coverPreview" class="cover"></div>
+                <div class="button-row">
+                    <button id="coverUpload" type="button" class="icon-button small" aria-label="Upload billede" title="Upload billede"><partial name="_IconPartial" model="@("upload")" /></button>
+                    <button id="coverChoose" type="button" class="icon-button small" aria-label="Vælg blandt kursets billeder" title="Vælg blandt kursets billeder" aria-expanded="false" aria-controls="coverImages"><partial name="_IconPartial" model="@("image")" /></button>
+                    <button id="coverRemove" type="button" class="icon-button small danger" aria-label="Fjern billedet fra kortet" title="Fjern billedet fra kortet"><partial name="_IconPartial" model="@("delete")" /></button>
+                </div>
+                <input id="coverFile" type="file" accept=".png,.jpg,.jpeg,.webp,.gif" data-max-bytes="@CourseLimits.MaxCoverBytes" hidden />
+            </div>
+            <div id="coverImages" class="cover-images" role="group" aria-label="Kursets billeder" hidden></div>
+
+            <label for="courseName">Titel</label>
+            <input id="courseName" name="Title" maxlength="@CourseFormat.MaxTitleLength" autocomplete="off" required />
+
+            <label for="courseDescription">Beskrivelse</label>
+            <textarea id="courseDescription" name="Description" rows="4" maxlength="@CourseFormat.MaxDescriptionLength"></textarea>
+
+            <label for="courseCategory">Kategori</label>
+            <input id="courseCategory" name="Category" maxlength="@CourseFormat.MaxCategoryLength" list="courseCategories" autocomplete="off" required aria-describedby="courseCategoryHint" />
+            <datalist id="courseCategories">
+                @foreach (var category in Model)
+                {
+                    <option value="@category"></option>
+                }
+            </datalist>
+            <p id="courseCategoryHint" class="hint">Vælg en kategori, eller skriv en ny.</p>
+
+            <label for="courseMinutes">Samlet længde i minutter</label>
+            <input id="courseMinutes" name="DurationMinutes" type="number" min="0" max="@CourseFormat.MaxDurationMinutes" step="1" inputmode="numeric" required aria-describedby="courseMinutesHint" />
+            <p id="courseMinutesHint" class="hint"></p>
+        </fieldset>
+    </form>
+</dialog>

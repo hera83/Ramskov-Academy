@@ -1,6 +1,9 @@
 using web.Extensions;
 using web.Managers.Courses;
 using web.Managers.Courses.Dtos;
+using web.Repositories.Courses.Dtos;
+using web.ViewModels.CourseMaterials;
+using web.ViewModels.CourseSlides;
 
 namespace web.ViewModels.CourseAdmin;
 
@@ -50,11 +53,37 @@ public static class CourseAdminViewModelMapper
                 Changed = details.Changes.Changed,
                 Removed = details.Changes.Removed,
                 LostSlidesCorrectedAt = details.Changes.LostSlidesCorrectedAt,
+                LostDetailsCorrectedAt = details.Changes.LostDetailsCorrectedAt,
                 LostDocuments = [.. details.Changes.LostDocuments.OrderBy(x => x.CoursePath, StringComparer.Ordinal)
                     .Select(x => new LostDocumentViewModel { Id = x.Id, Path = x.CoursePath, CorrectedAt = x.CorrectedAt!.Value })]
             }
         };
     }
+
+    /// <param name="course">Kurset.</param>
+    /// <param name="assetUrl">Adressen, hvor et billede vises.</param>
+    public static EditCourseAdminViewModel ToEditCourseAdminViewModel(this CourseDto course, Func<Guid, string?> assetUrl) => new()
+    {
+        Title = course.Title,
+        Description = course.Description,
+        Category = course.Category,
+        DurationMinutes = course.DurationMinutes,
+        CoverPath = course.CoverPath,
+        Version = course.DetailsVersion,
+        SlideMinutes = course.Slides.Sum(x => x.Minutes ?? 0),
+        Images = [.. course.ToAssetCourseSlidesViewModels(assetUrl).Where(x => !x.IsVideo)]
+    };
+
+    public static EditCourseDetailsDto ToEditCourseDetailsDto(this EditCourseAdminViewModel model) => new()
+    {
+        Version = model.Version,
+        Title = model.Title,
+        Description = model.Description ?? string.Empty,
+        Category = model.Category,
+        DurationMinutes = model.DurationMinutes!.Value,
+        CoverPath = model.CoverPath,
+        NewCover = model.Cover?.ToCourseUploadDto()
+    };
 
     public static List<StatusMessageViewModel> ToStatusMessages(this List<CourseUploadResultDto> results)
     {

@@ -12,6 +12,7 @@ public interface ICourseManager
     Task<bool> DiscardAsync(Guid importId, CancellationToken cancellationToken = default);
     Task<CourseDownloadDto?> DownloadAsync(IReadOnlyCollection<string>? slugs, CancellationToken cancellationToken = default);
     Task<bool> DeleteAsync(string slug, Guid? userId, CancellationToken cancellationToken = default);
+    Task<EditCourseDetailsResult> UpdateDetailsAsync(string slug, EditCourseDetailsDto details, Guid? userId, CancellationToken cancellationToken = default);
     Task UpgradeAllAsync(CancellationToken cancellationToken = default);
     Task CleanupAsync(CancellationToken cancellationToken = default);
 }

@@ -16,6 +16,7 @@ public interface ICourseRepository
     Task<bool> DeleteAsync(string slug, CancellationToken cancellationToken = default);
     Task<bool> UpdateFilesAsync(string slug, UpdateCourseFilesDto dto, CancellationToken cancellationToken = default);
     Task<Guid?> UpdateSlidesAsync(string slug, UpdateCourseSlidesDto dto, CancellationToken cancellationToken = default);
+    Task<bool> UpdateDetailsAsync(string slug, UpdateCourseDetailsDto dto, CancellationToken cancellationToken = default);
     Task<string> SaveBackupAsync(string name, Func<Stream, CancellationToken, Task> write, CancellationToken cancellationToken = default);
     Task<int> DeleteOrphanFilesAsync(CancellationToken cancellationToken = default);
 }

@@ -1,4 +1,3 @@
-using web.Extensions;
 using web.Infrastructure.Slides;
 using web.Managers.Courses;
 using web.Managers.Courses.Dtos;
@@ -56,20 +55,17 @@ public class CourseSlideManager(ICourseRepository courseRepository, ILogger<Cour
             return new AddedAssetDto { Result = CourseSlidesResult.NotFound };
         }
 
-        var name = upload.FileName.ToSafeFileName();
-        var path = CourseFormat.AssetFolder + (name.StartsWith('.') || !CourseFormat.IsValidPath(CourseFormat.AssetFolder + name) ? "billede" + Path.GetExtension(upload.FileName).ToLowerInvariant() : name);
+        var path = CourseAssetPath.Create(course, upload.FileName);
         if (Check(path, upload) is { } problem)
         {
             return new AddedAssetDto { Result = problem };
         }
 
-        // Slides og course.json tæller med, så kurset stadig kan uploades igen som ZIP.
-        if (course.Files.Count + course.Slides.Count + 1 >= CourseLimits.MaxFilesPerCourse)
+        if (!CourseLimits.HasRoomForFile(course))
         {
             return new AddedAssetDto { Result = CourseSlidesResult.TooManyFiles };
         }
 
-        path = CourseUpgrader.UniquePath(path, x => course.Files.Any(f => f.CoursePath.Equals(x, StringComparison.OrdinalIgnoreCase)));
         var file = new SaveCourseFileDto { CoursePath = path, OpenRead = upload.OpenRead };
         if (!await courseRepository.UpdateFilesAsync(slug, new UpdateCourseFilesDto { Added = [file] }, cancellationToken) ||
             (await courseRepository.GetBySlugAsync(slug, cancellationToken))?.Files.FirstOrDefault(x => x.CoursePath == path) is not { } added)

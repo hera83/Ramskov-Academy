@@ -7,13 +7,14 @@ using web.Infrastructure.Slides;
 using web.Managers.Courses;
 using web.Managers.Courses.Dtos;
 using web.Managers.Courses.Interfaces;
+using web.Repositories.Courses.Interfaces;
 using web.ViewModels.CourseAdmin;
 using web.ViewModels.CourseMaterials;
 
 namespace web.Controllers;
 
 [Authorize(Policy = AuthorizationPolicies.AdminOnly)]
-public class CourseAdminController(ICourseManager courseManager) : Controller
+public class CourseAdminController(ICourseManager courseManager, ICourseRepository courseRepository) : Controller
 {
     private const string MessagesKey = "CourseAdmin.Messages";
 
@@ -79,10 +80,45 @@ public class CourseAdminController(ICourseManager courseManager) : Controller
     public async Task<IActionResult> Delete(string id, CancellationToken cancellationToken) =>
         await courseManager.DeleteAsync(id, UserId, cancellationToken) ? RedirectToIndex("good", $"Kurset {id} er slettet.") : NotFound();
 
+    /// <summary>Kursets oplysninger som JSON til course-details.js.</summary>
+    /// <param name="id">Kursets ID, fx ai-basiskursus.</param>
+    [HttpGet]
+    public async Task<IActionResult> Edit(string id, CancellationToken cancellationToken)
+    {
+        Response.Headers.CacheControl = "no-store";
+        return await courseRepository.GetBySlugAsync(id, cancellationToken) is { } course
+            ? Json(course.ToEditCourseAdminViewModel(fileId => Url.Action(nameof(CoursesController.Asset), "Courses", new { id = fileId })))
+            : EditFailed(EditCourseDetailsResult.NotFound);
+    }
+
+    /// <summary>Gemmer kursets oplysninger. Fejl er ProblemDetails, så popuppen kan blive stående med det, der er skrevet.</summary>
+    [HttpPost]
+    [UploadSizeFilter(CourseLimits.MaxCoverBytes)]
+    public async Task<IActionResult> Edit(string id, EditCourseAdminViewModel model, CancellationToken cancellationToken)
+    {
+        if (!ModelState.IsValid)
+        {
+            return Problem(ModelState.Values.SelectMany(x => x.Errors).First().ErrorMessage, statusCode: StatusCodes.Status400BadRequest);
+        }
+
+        var result = await courseManager.UpdateDetailsAsync(id, model.ToEditCourseDetailsDto(), UserId, cancellationToken);
+        return result == EditCourseDetailsResult.Success ? NoContent() : EditFailed(result);
+    }
+
     [HttpGet]
     public IActionResult Instructions() => File(CourseInstructions.OpenRead(), "text/markdown; charset=utf-8", CourseInstructions.FileName);
 
     private Guid? UserId => UserPrincipalFactory.GetUserId(User);
+
+    private ObjectResult EditFailed(EditCourseDetailsResult result) => result switch
+    {
+        EditCourseDetailsResult.NotFound => Problem("Kurset findes ikke længere.", statusCode: StatusCodes.Status404NotFound),
+        EditCourseDetailsResult.Changed => Problem("En anden har rettet kurset i mellemtiden, så dine ændringer er ikke gemt. Kopiér det, du har skrevet, og åbn popuppen igen.", statusCode: StatusCodes.Status409Conflict),
+        EditCourseDetailsResult.InvalidImage => Problem("Billedet er ødelagt eller kan ikke bruges. Brug PNG, JPG, WebP eller GIF.", statusCode: StatusCodes.Status400BadRequest),
+        EditCourseDetailsResult.TooLarge => Problem($"Billedet må højst fylde {CourseLimits.MaxCoverBytes / 1024 / 1024} MB.", statusCode: StatusCodes.Status400BadRequest),
+        EditCourseDetailsResult.TooManyFiles => Problem("Kurset har for mange filer til et nyt billede.", statusCode: StatusCodes.Status400BadRequest),
+        _ => throw new ArgumentOutOfRangeException(nameof(result), result, null)
+    };
 
     private async Task<IActionResult> ImportAsync(Guid id, bool replaceExisting, CancellationToken cancellationToken) =>
         await courseManager.ImportAsync(id, replaceExisting, UserId, cancellationToken) switch

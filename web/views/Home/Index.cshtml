@@ -2,6 +2,13 @@
 @{
     ViewData["Title"] = "Kursusoversigt";
     var count = Model.Courses.Count;
+    var canEdit = count > 0 && User.IsInRole(UserClaimTypes.AdminRole);
+}
+@section Styles {
+    @if (canEdit)
+    {
+        <link rel="stylesheet" href="~/css/materials.css" asp-append-version="true" />
+    }
 }
 <div class="intro">
     <div>
@@ -56,7 +63,13 @@ else
                     <p>@course.Description</p>
                     <div class="card-meta">
                         <span>@course.SlideCount @(course.SlideCount == 1 ? "slide" : "slides")</span><span>@course.DurationMinutes min.</span>
-                        <a class="button icon-button primary" asp-controller="Courses" asp-action="Details" asp-route-id="@course.Slug" aria-label="Åbn kursus: @course.Title" title="Åbn kursus"><partial name="_IconPartial" model="@("open")" /></a>
+                        <div class="card-actions">
+                            @if (canEdit)
+                            {
+                                <button type="button" class="icon-button needs-js" data-edit-course="@Url.Action("Edit", "CourseAdmin", new { id = course.Slug })" aria-label="Rediger kursus: @course.Title" title="Rediger kursus"><partial name="_IconPartial" model="@("edit")" /></button>
+                            }
+                            <a class="button icon-button primary" asp-controller="Courses" asp-action="Details" asp-route-id="@course.Slug" aria-label="Åbn kursus: @course.Title" title="Åbn kursus"><partial name="_IconPartial" model="@("open")" /></a>
+                        </div>
                     </div>
                 </div>
             </article>
@@ -65,6 +78,15 @@ else
     </div>
 }
 
+@if (canEdit)
+{
+    <partial name="_CourseEditorPartial" model="Model.Categories" />
+}
+
 @section Scripts {
     <script type="module" src="~/js/library.js" asp-append-version="true"></script>
+    @if (canEdit)
+    {
+        <script type="module" src="~/js/course-details.js" asp-append-version="true"></script>
+    }
 }

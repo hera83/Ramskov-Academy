@@ -214,6 +214,44 @@ public class CourseRepository(WebDbContext dbContext, AppFileStore fileStore) : 
         return course.SlidesVersion;
     }
 
+    public async Task<bool> UpdateDetailsAsync(string slug, UpdateCourseDetailsDto dto, CancellationToken cancellationToken = default)
+    {
+        List<string> written = [];
+        try
+        {
+            // Transaktionen har skrivelåsen fra begyndelsen, så to, der gemmer samtidig, kommer efter hinanden.
+            await using var transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken);
+            var course = await dbContext.Courses.FirstOrDefaultAsync(x => x.Slug == slug, cancellationToken);
+            if (course is null || course.DetailsVersion() != dto.Version)
+            {
+                return false;
+            }
+
+            if (dto.NewCover is not null)
+            {
+                dbContext.CourseFiles.Add(await WriteFileAsync(dto.NewCover, course.Id, written, cancellationToken));
+            }
+
+            // Varigheden gemmes også sammen med slides, så en åben kursusside må ikke skrive den gamle tilbage.
+            if (course.DurationMinutes != dto.DurationMinutes)
+            {
+                course.SlidesVersion = Guid.NewGuid();
+            }
+
+            dto.ApplyTo(course);
+            course.DetailsCorrectedAt = DateTime.UtcNow;
+            await dbContext.SaveChangesAsync(cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
+            return true;
+        }
+        catch
+        {
+            dbContext.ChangeTracker.Clear();
+            fileStore.Delete(written);
+            throw;
+        }
+    }
+
     public async Task<string> SaveBackupAsync(string name, Func<Stream, CancellationToken, Task> write, CancellationToken cancellationToken = default)
     {
         var relativePath = $"{BackupFolder}/{name}-{DateTime.UtcNow:yyyyMMdd-HHmmss}.zip";

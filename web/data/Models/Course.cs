@@ -22,6 +22,9 @@ public class Course : EntityBase
     /// <summary>Hvornår slides, noter eller tider sidst blev rettet på kursussiden. Null, når de er som i kursets ZIP.</summary>
     public DateTime? SlidesCorrectedAt { get; set; }
 
+    /// <summary>Hvornår titel, beskrivelse, kategori, varighed eller billede sidst blev rettet på kursusoversigten. Null, når de er som i kursets ZIP.</summary>
+    public DateTime? DetailsCorrectedAt { get; set; }
+
     /// <summary>Mapper, der er oprettet på kursussiden, fx kursister/billeder. Så findes en mappe også, når den er tom.</summary>
     public List<string> Folders { get; set; } = [];
 

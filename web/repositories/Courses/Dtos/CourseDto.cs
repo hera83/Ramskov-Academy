@@ -12,6 +12,11 @@ public class CourseDto
     public int FormatVersion { get; set; }
     public Guid SlidesVersion { get; set; }
     public DateTime? SlidesCorrectedAt { get; set; }
+
+    /// <summary>En ny værdi, når titel, beskrivelse, kategori, varighed eller billede er ændret. Så opdages det, når to retter samtidig.</summary>
+    public string DetailsVersion { get; set; } = string.Empty;
+
+    public DateTime? DetailsCorrectedAt { get; set; }
     public List<string> Folders { get; set; } = [];
     public List<CourseSlideDto> Slides { get; set; } = [];
     public List<CourseFileDto> Files { get; set; } = [];

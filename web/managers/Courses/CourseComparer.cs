@@ -15,6 +15,11 @@ public static class CourseComparer
         CompareField("Kategori", current.Category, next.Category, changes);
         CompareField("Varighed", $"{current.DurationMinutes} min.", $"{next.DurationMinutes} min.", changes);
         CompareField("Forside", current.CoverPath ?? "ingen", next.CoverPath ?? "ingen", changes);
+        if (changes.Changed.Count > 0)
+        {
+            changes.LostDetailsCorrectedAt = current.DetailsCorrectedAt;
+        }
+
         if (CompareSlides(current.Slides, next.Slides, changes) || current.DurationMinutes != next.DurationMinutes)
         {
             changes.LostSlidesCorrectedAt = current.SlidesCorrectedAt;

@@ -59,6 +59,13 @@ else
             <p>Kurset blev sidst rettet på siden @correctedAt.ToLocalTime().ToString("g"), og ZIP-filen har noget andet. Er rettelserne ikke med i ZIP-filen, så <a asp-action="Download" asp-route-courses="@course.Slug">download kurset</a> først, og få ændringerne lavet i den udgave.</p>
         </div>
     }
+    @if (changes.LostDetailsCorrectedAt is { } detailsCorrectedAt)
+    {
+        <div class="status warn">
+            <strong>Titel, beskrivelse, kategori, varighed eller billede, der er rettet på kursusoversigten, kan gå tabt</strong>
+            <p>Oplysningerne blev sidst rettet @detailsCorrectedAt.ToLocalTime().ToString("g"), og ZIP-filen har noget andet. Er rettelserne ikke med i ZIP-filen, så <a asp-action="Download" asp-route-courses="@course.Slug">download kurset</a> først, og få ændringerne lavet i den udgave.</p>
+        </div>
+    }
     @if (changes.LostDocuments.Count > 0)
     {
         <div class="status warn">
@@ -104,7 +111,7 @@ else
     }
     else if (course.ErrorCount == 0)
     {
-        <form asp-action="Replace" asp-route-id="@course.Id" method="post" data-confirm="Erstat kurset @course.Slug?@(Model.Changes?.HasLost == true ? " Rettelser fra kursussiden kan gå tabt." : "") Det nuværende indhold forsvinder og kan ikke hentes tilbage.">
+        <form asp-action="Replace" asp-route-id="@course.Id" method="post" data-confirm="Erstat kurset @course.Slug?@(Model.Changes?.HasLost == true ? " Rettelser fra Academy kan gå tabt." : "") Det nuværende indhold forsvinder og kan ikke hentes tilbage.">
             <button type="submit" class="icon-button primary" aria-label="Erstat kurset" title="Erstat kurset"><partial name="_IconPartial" model="@("replace")" /></button>
         </form>
     }

@@ -1,4 +1,6 @@
 using System.Linq.Expressions;
+using System.Security.Cryptography;
+using System.Text.Json;
 using web.Data.Models;
 using web.Infrastructure.Slides;
 using web.Repositories.Courses.Dtos;
@@ -61,10 +63,25 @@ public static class CourseMapper
         FormatVersion = entity.FormatVersion,
         SlidesVersion = entity.SlidesVersion,
         SlidesCorrectedAt = entity.SlidesCorrectedAt,
+        DetailsVersion = entity.DetailsVersion(),
+        DetailsCorrectedAt = entity.DetailsCorrectedAt,
         Folders = [.. entity.Folders],
         Slides = slides,
         Files = files
     };
+
+    /// <summary>Regnet ud fra felterne, så en ændring af slides eller filer ikke giver en ny udgave.</summary>
+    public static string DetailsVersion(this Course entity) => Convert.ToHexStringLower(SHA256.HashData(
+        JsonSerializer.SerializeToUtf8Bytes(new[] { entity.Title, entity.Description, entity.Category, entity.DurationMinutes.ToString(), entity.CoverPath })));
+
+    public static void ApplyTo(this UpdateCourseDetailsDto dto, Course entity)
+    {
+        entity.Title = dto.Title;
+        entity.Description = dto.Description;
+        entity.Category = dto.Category;
+        entity.DurationMinutes = dto.DurationMinutes;
+        entity.CoverPath = dto.CoverPath;
+    }
 
     /// <summary>Kursets egne felter. Slug ændres aldrig på et kursus, der findes.</summary>
     public static void ApplyTo(this SaveCourseDto dto, Course entity)
@@ -77,6 +94,7 @@ public static class CourseMapper
         entity.FormatVersion = dto.FormatVersion;
         entity.SlidesVersion = Guid.NewGuid();
         entity.SlidesCorrectedAt = null;
+        entity.DetailsCorrectedAt = null;
         entity.Folders = [];
     }
 

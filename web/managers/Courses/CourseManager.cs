@@ -144,6 +144,59 @@ public class CourseManager(
         return true;
     }
 
+    public async Task<EditCourseDetailsResult> UpdateDetailsAsync(string slug, EditCourseDetailsDto details, Guid? userId, CancellationToken cancellationToken = default)
+    {
+        if (await courseRepository.GetBySlugAsync(slug, cancellationToken) is not { } course)
+        {
+            return EditCourseDetailsResult.NotFound;
+        }
+
+        if (course.DetailsVersion != details.Version)
+        {
+            return EditCourseDetailsResult.Changed;
+        }
+
+        var update = new UpdateCourseDetailsDto
+        {
+            Version = details.Version,
+            Title = details.Title.Trim(),
+            Description = details.Description.ReplaceLineEndings("\n").Trim(),
+            Category = details.Category.Trim(),
+            DurationMinutes = details.DurationMinutes,
+            CoverPath = details.CoverPath
+        };
+        if (details.NewCover is { } cover)
+        {
+            update.CoverPath = CourseAssetPath.Create(course, cover.FileName);
+            if (CheckCover(course, update.CoverPath, cover) is { } problem)
+            {
+                return problem;
+            }
+
+            update.NewCover = new SaveCourseFileDto { CoursePath = update.CoverPath, OpenRead = cover.OpenRead };
+        }
+        // Et kursus kan have en forside, hvis fil mangler. Den må gerne blive stående.
+        else if (details.CoverPath is { } path && path != course.CoverPath &&
+            !(path.StartsWith(CourseFormat.AssetFolder, StringComparison.Ordinal) && CourseFormat.IsImage(path) && course.Files.Any(x => x.CoursePath == path)))
+        {
+            return EditCourseDetailsResult.InvalidImage;
+        }
+
+        if ((update.Title, update.Description, update.Category, update.DurationMinutes, update.CoverPath) ==
+            (course.Title, course.Description, course.Category, course.DurationMinutes, course.CoverPath))
+        {
+            return EditCourseDetailsResult.Success;
+        }
+
+        if (!await courseRepository.UpdateDetailsAsync(slug, update, cancellationToken))
+        {
+            return EditCourseDetailsResult.Changed;
+        }
+
+        logger.LogInformation("Changed details of course {Slug} by user {UserId}, new image: {HasNewCover}", slug, userId, update.NewCover is not null);
+        return EditCourseDetailsResult.Success;
+    }
+
     public async Task UpgradeAllAsync(CancellationToken cancellationToken = default)
     {
         foreach (var item in (await courseRepository.GetAllAsync(cancellationToken)).Where(x => x.FormatVersion < CourseFormat.CurrentVersion))
@@ -174,6 +227,23 @@ public class CourseManager(
         {
             logger.LogInformation("Removed {Expired} expired course uploads and {Orphans} files without a row", expired, orphans);
         }
+    }
+
+    private static EditCourseDetailsResult? CheckCover(CourseDto course, string path, CourseUploadDto upload)
+    {
+        if (!CourseFormat.IsValidPath(path) || !CourseFormat.IsImage(path))
+        {
+            return EditCourseDetailsResult.InvalidImage;
+        }
+
+        if (!CourseLimits.HasRoomForFile(course))
+        {
+            return EditCourseDetailsResult.TooManyFiles;
+        }
+
+        using var stream = upload.OpenRead();
+        return stream.Length > CourseLimits.MaxCoverBytes ? EditCourseDetailsResult.TooLarge
+            : CourseDocumentChecker.IsValid(path, stream) ? null : EditCourseDetailsResult.InvalidImage;
     }
 
     private async Task<CourseUploadResultDto> UploadAsync(CourseUploadDto upload, Guid? userId, CancellationToken cancellationToken)
