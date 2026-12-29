@@ -122,7 +122,7 @@ else
                         <td class="actions">
                             <a class="button icon-button small" asp-controller="Courses" asp-action="Details" asp-route-id="@course.Slug" asp-fragment="rediger" aria-label="Rediger @course.Title" title="Rediger @course.Title"><partial name="_IconPartial" model="@("edit")" /></a>
                             <a class="button icon-button small" asp-action="Download" asp-route-courses="@course.Slug" aria-label="Download @course.Title som ZIP" title="Download @course.Title som ZIP"><partial name="_IconPartial" model="@("download")" /></a>
-                            <form asp-action="Delete" asp-route-id="@course.Slug" method="post" data-confirm="Slet kurset @course.Title med alle slides, materialer og øvelser? Det kan ikke fortrydes. Download det først, hvis du vil have en kopi.">
+                            <form asp-action="Delete" asp-route-id="@course.Slug" method="post" data-confirm-title="Slet kurset @course.Title?" data-confirm="Alle slides, materialer og øvelser bliver slettet. Det kan ikke fortrydes. Download kurset først, hvis du vil have en kopi." data-confirm-label="Slet">
                                 <button type="submit" class="icon-button small danger" aria-label="Slet @course.Title" title="Slet @course.Title"><partial name="_IconPartial" model="@("delete")" /></button>
                             </form>
                         </td>

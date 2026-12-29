@@ -10,6 +10,7 @@
     @await RenderSectionAsync("Styles", required: false)
     <script type="module" src="~/js/theme.js" asp-append-version="true"></script>
     <script type="module" src="~/js/confirm.js" asp-append-version="true"></script>
+    <script type="module" src="~/js/form-dialog.js" asp-append-version="true"></script>
 </head>
 <body>
     <header class="topbar">
@@ -20,13 +21,13 @@
         @if (User.Identity?.IsAuthenticated == true)
         {
             <div class="account">
-                @if (User.IsInRole(UserClaimTypes.RootRole))
+                @if (User.IsInRole(UserClaimTypes.AdminRole))
                 {
                     <span class="account-name">@User.FindFirst(UserClaimTypes.DisplayName)?.Value</span>
                 }
                 else
                 {
-                    <a class="account-name" asp-controller="Account" asp-action="ChangePassword" title="Skift adgangskode">@User.FindFirst(UserClaimTypes.DisplayName)?.Value</a>
+                    <a class="account-name" asp-controller="Account" asp-action="ChangePassword" title="Skift adgangskode" aria-haspopup="dialog" data-form-dialog>@User.FindFirst(UserClaimTypes.DisplayName)?.Value</a>
                 }
                 @if (User.IsInRole(UserClaimTypes.AdminRole))
                 {

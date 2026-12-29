@@ -30,11 +30,11 @@
                         }
                         else
                         {
-                            <a class="button icon-button small" asp-action="Edit" asp-route-id="@user.Id" aria-label="Ret @user.UserName" title="Ret @user.UserName"><partial name="_IconPartial" model="@("edit")" /></a>
-                            <a class="button icon-button small" asp-action="ResetPassword" asp-route-id="@user.Id" aria-label="Ny adgangskode til @user.UserName" title="Ny adgangskode til @user.UserName"><partial name="_IconPartial" model="@("key")" /></a>
+                            <a class="button icon-button small" asp-action="Edit" asp-route-id="@user.Id" aria-haspopup="dialog" data-form-dialog="reload" aria-label="Ret @user.UserName" title="Ret @user.UserName"><partial name="_IconPartial" model="@("edit")" /></a>
+                            <a class="button icon-button small" asp-action="ResetPassword" asp-route-id="@user.Id" aria-haspopup="dialog" data-form-dialog aria-label="Ny adgangskode til @user.UserName" title="Ny adgangskode til @user.UserName"><partial name="_IconPartial" model="@("key")" /></a>
                             @if (!user.IsOwnUser)
                             {
-                                <form asp-action="Delete" asp-route-id="@user.Id" method="post" data-confirm="Slet brugeren @user.UserName? Det kan ikke fortrydes.">
+                                <form asp-action="Delete" asp-route-id="@user.Id" method="post" data-confirm-title="Slet brugeren @user.UserName?" data-confirm="@user.DisplayName mister adgangen til Academy med det samme. Det kan ikke fortrydes." data-confirm-label="Slet">
                                     <button type="submit" class="icon-button small danger" aria-label="Slet @user.UserName" title="Slet @user.UserName"><partial name="_IconPartial" model="@("delete")" /></button>
                                 </form>
                             }
